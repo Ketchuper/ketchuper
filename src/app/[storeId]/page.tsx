@@ -288,7 +288,8 @@ export default function StoreReviewBooster() {
               };
               const clinicOrder = storeId === "kinmaq-yokodai";
               const toggleClass =
-                "w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl";
+                "w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl" +
+                (storeId === "sanensou" ? " !h-auto !whitespace-normal leading-snug" : "");
 
               const ratingSection = storeConfig.features.rating.enabled && (
                 <section key="rating" className="space-y-2">

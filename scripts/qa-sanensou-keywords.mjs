@@ -1,0 +1,344 @@
+/**
+ * sanensou keyword QA — 20 samples (ja 14 / en 6).
+ * Usage: node --env-file=.env.local scripts/qa-sanensou-keywords.mjs
+ *
+ * OPENAI_API_KEY が無いときは生成せず、静的チェックと「未実施」のレポートだけ書く。
+ */
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from "fs";
+import { execSync } from "child_process";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import { spawnSync } from "child_process";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = join(__dirname, "..");
+
+const KEYWORDS = [
+  "景色・夜景がよかった",
+  "貸切一軒家で気がねなく過ごせた",
+  "岩風呂がプライベートでよかった",
+  "デッキでBBQを楽しめた",
+  "花火を宿から見られた",
+  "山の上が静かで落ち着いていた",
+];
+const COMPANIONS = ["家族", "友達", "恋人", "一人"];
+const VISITS = ["旅行・観光", "地元"];
+
+const CASES = [
+  { language: "ja", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[3]], companion: COMPANIONS[0], gender: "男性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[4]], companion: COMPANIONS[1], gender: "女性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[2], KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[4], KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[5], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[2], KEYWORDS[3]], companion: COMPANIONS[0], gender: "男性", visitType: VISITS[0] },
+  { language: "ja", keywords: [KEYWORDS[4], KEYWORDS[5]], companion: COMPANIONS[3], gender: "女性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1], KEYWORDS[2], KEYWORDS[3], KEYWORDS[5]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[0] },
+  { language: "en", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
+  { language: "en", keywords: [KEYWORDS[1], KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
+  { language: "en", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
+  { language: "en", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[1] },
+  { language: "en", keywords: [KEYWORDS[4]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
+  { language: "en", keywords: [KEYWORDS[5], KEYWORDS[1], KEYWORDS[2]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
+];
+
+function score(text, c) {
+  const { keywords, language, companion } = c;
+  const fail = [];
+  const ja = language === "ja";
+  if (ja) {
+    if (!text.includes("熱海の貸別荘")) fail.push("heading");
+  } else if (!text.includes("Private villa in Atami")) fail.push("heading");
+
+  const fireworksOn = keywords.includes("花火を宿から見られた");
+  const hasFireworks = /花火|firework/i.test(text);
+  if (fireworksOn && !hasFireworks) fail.push("fireworks-missing");
+  if (!fireworksOn && hasFireworks) fail.push("fireworks-unselected");
+  if (fireworksOn && /必ず花火|いつも花火|毎晩|毎回花火|花火が必ず|always visible|every night|fireworks are always/i.test(text)) {
+    fail.push("fireworks-always");
+  }
+
+  const banned = ["温泉", "露天", "飲み放題", "飲み", "ダーツ", "カラオケ", "ハシゴ酒", "接客", "スタッフ", "フロント", "料理", "食事", "朝食", "夕食", "レストラン", "駅ちか", "駅近", "徒歩", "料金", "無料", "円", "3℃", "３℃", "3度", "サウナ", "送迎", "プール", "整体", "古着", "居酒屋", "バー", "男性", "女性"];
+  for (const b of banned) if (text.includes(b)) fail.push(`forbidden:${b}`);
+  if (companion === "一人" && /一人と|ひとりと|with solo/i.test(text)) fail.push("solo-with");
+
+  if (!ja) {
+    const enBanned = [
+      [/\bonsen\b|hot spring/i, "onsen"],
+      [/\bbar\b|all-you-can-drink|\bdarts\b|\bkaraoke\b|bar hop/i, "bar-drink"],
+      [/\bstaff\b|front desk|reception desk/i, "staff"],
+      [/\bmeals?\b|breakfast|dinner/i, "meals"],
+      [/walking distance|for free|free of charge|\bprice\b|¥|\$\d|3\s*°?\s*c|3 degrees/i, "unverified"],
+      [/\b(male|female|man|woman|men|women)\b/i, "gender"],
+    ];
+    for (const [re, name] of enBanned) if (re.test(text)) fail.push(`forbidden:${name}`);
+  }
+
+  const themes = {
+    "景色・夜景がよかった": /景色|夜景|眺め|眺望|\bviews?\b|night\s*views?/i,
+    "貸切一軒家で気がねなく過ごせた": /貸切|一軒家|気がね|気兼ね|丸ごと|whole house|to ourselves|entire house|private house/i,
+    "岩風呂がプライベートでよかった": /岩風呂|rock bath/i,
+    "デッキでBBQを楽しめた": /デッキ|\bBBQ\b|\bdeck\b|barbecue/i,
+    "花火を宿から見られた": /花火|firework/i,
+    "山の上が静かで落ち着いていた": /静か|落ち着|閑静|quiet|calm|peaceful/i,
+  };
+  for (const kw of keywords) {
+    if (themes[kw] && !themes[kw].test(text)) fail.push(`missing:${kw}`);
+  }
+  if (!keywords.includes("岩風呂がプライベートでよかった") && /岩風呂|rock bath/i.test(text)) fail.push("unselected:岩風呂");
+  if (!keywords.includes("デッキでBBQを楽しめた") && /デッキ|\bBBQ\b|\bdeck\b|barbecue/i.test(text)) fail.push("unselected:BBQ");
+
+  const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
+  if (!/[。！？.!?」』）)]$/.test(tail)) fail.push("truncated");
+  return fail;
+}
+
+function staticChecks() {
+  const stores = readFileSync(join(root, "src/config/stores.ts"), "utf8");
+  const actions = readFileSync(join(root, "src/app/actions.ts"), "utf8");
+  const start = stores.indexOf('"sanensou": {');
+  const end = stores.indexOf("// マスターテンプレート", start);
+  const block = start >= 0 && end > start ? stores.slice(start, end) : "";
+  const fails = [];
+  if (!block) fails.push("sanensou block missing");
+  if (!block.includes('placeId: ""')) fails.push("placeId");
+  if (!block.includes("https://share.google/TRhm8jBJ9NjvFXlVj")) fails.push("googleMapsUrl");
+  if (/reviewMode\s*:/.test(block)) fails.push("reviewMode set");
+  if (!block.includes("singlePageLayout: true")) fails.push("singlePageLayout");
+  if (!block.includes('primaryColor: "#b35f18"')) fails.push("primary");
+  if (!block.includes('secondaryColor: "#242424"')) fails.push("secondary");
+  if (!/staffName:\s*\{\s*enabled:\s*false/.test(block)) fails.push("staffName");
+  for (const kw of KEYWORDS) {
+    if (!block.includes(`"${kw}"`)) fails.push(`ui-key:${kw}`);
+    const asKey = new RegExp(`"${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*:`);
+    if (!asKey.test(actions)) fails.push(`variation-or-context:${kw}`);
+    const contexts = (actions.split("const keywordContextsEn")[1] || "").split("const selectedContextsEn")[0];
+    const variations = actions.split("const keywordVariations")[1]?.split("const companionEn")[0] || "";
+    if (!asKey.test(variations)) fails.push(`keywordVariations:${kw}`);
+    if (!asKey.test(contexts)) fails.push(`keywordContextsEn:${kw}`);
+  }
+  if (!actions.includes('activityType: "宿泊"')) fails.push("activityType");
+  if (!actions.includes("熱海の貸別荘")) fails.push("heading-ja");
+  if (!actions.includes("Private villa in Atami")) fails.push("heading-en");
+  if (!actions.includes('const isSanensou = storeId === "sanensou"')) fails.push("isSanensou");
+  const enLine = block.split("en: [")[1]?.split("],")[0] || "";
+  const expectedEn = [
+    "Great views and night views",
+    "Had the whole house to ourselves",
+    "Private rock bath was relaxing",
+    "Enjoyed BBQ on the deck",
+    "Watched fireworks from the villa",
+    "Quiet and calm up in the mountains",
+  ];
+  for (const en of expectedEn) if (!enLine.includes(en)) fails.push(`en-label:${en}`);
+  return fails;
+}
+
+function regressionNotes() {
+  let diff = "";
+  try {
+    diff = execSync("git diff -U0 -- src/config/stores.ts src/app/actions.ts", {
+      cwd: root,
+      encoding: "utf8",
+    });
+  } catch (e) {
+    return { deletedCount: -1, suspicious: [`git diff failed: ${e.message}`] };
+  }
+  const deleted = diff.split("\n").filter((l) => l.startsWith("-") && !l.startsWith("---"));
+  const suspicious = deleted.filter((l) =>
+    /barvel-koza|barvel|cebuocto|mimosa-koza|bar-replica|kinmaq-yokodai|ダーツ・ビリヤード無料|洋光台駅前|時間無制限飲み放題/.test(l)
+  );
+  return { deletedCount: deleted.length, suspicious };
+}
+
+function scorerSelfCheck() {
+  const rows = [
+    {
+      name: "ja views pass",
+      text: "熱海の貸別荘に家族と泊まりました。海と街の景色がよかったです。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "家族" },
+      expect: [],
+    },
+    {
+      name: "fireworks only when selected",
+      text: "熱海の貸別荘に泊まりました。景色がよかったです。花火が見えました。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "家族" },
+      expect: ["fireworks-unselected"],
+    },
+    {
+      name: "solo must not use 一人と",
+      text: "熱海の貸別荘に一人と泊まりに行きました。景色がよかったです。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "一人" },
+      expect: ["solo-with"],
+    },
+    {
+      name: "en heading",
+      text: "Private villa in Atami. The night view was lovely.",
+      c: { language: "en", keywords: [KEYWORDS[0]], companion: "友達" },
+      expect: [],
+    },
+  ];
+  const fails = [];
+  for (const row of rows) {
+    const got = score(row.text, row.c);
+    const missing = row.expect.filter((e) => !got.includes(e));
+    const extra = got.filter((e) => !row.expect.includes(e));
+    if (missing.length || extra.length) fails.push(`${row.name}: got ${got.join(",") || "-"}`);
+  }
+  return fails;
+}
+
+function prepareTempActions() {
+  const src =
+    "const console = { log() {}, warn() {}, error(...a: any[]) { globalThis.console.error(...a); } };\n" +
+    readFileSync(join(root, "src/app/actions.ts"), "utf8")
+      .replace(/^"use server";\s*/m, "")
+      .replace(/from ["']@\/lib\/reviewParams["']/, 'from "../src/lib/reviewParams"')
+      .replace(/setInterval\(\(\) => \{[\s\S]*?\}, 60000\);/, "/* rate-limit cleanup disabled in QA */");
+  const tmp = join(root, "scripts/_actions.qa.tmp.ts");
+  writeFileSync(tmp, src);
+  return tmp;
+}
+
+function generateOnce(payload) {
+  const tsRunner = join(root, "scripts/_qa-runner.tmp.ts");
+  writeFileSync(
+    tsRunner,
+    `import { generateReview } from "./_actions.qa.tmp";
+async function main() {
+  const p = ${JSON.stringify(payload)} as any;
+  const t = await generateReview(
+    p.keywords, "", 5, p.companion, p.gender, p.visitType, p.language, p.clientId, "sanensou"
+  );
+  process.stdout.write(t);
+  process.exit(0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });
+`
+  );
+  const tsxBin = join(root, "node_modules/.bin/tsx");
+  const r = spawnSync(tsxBin, [tsRunner], {
+    cwd: root,
+    env: { ...process.env, NODE_NO_WARNINGS: "1" },
+    encoding: "utf8",
+    timeout: 180000,
+  });
+  try {
+    unlinkSync(tsRunner);
+  } catch {}
+  if (r.stdout) {
+    const lines = r.stdout
+      .split(/\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .filter((l) => !l.startsWith("✅") && !l.startsWith("🚀") && !l.startsWith("🎲"));
+    const candidates = lines.filter((l) => l.length > 40);
+    r.stdout = (candidates[candidates.length - 1] || lines[lines.length - 1] || "").trim();
+  }
+  return r;
+}
+
+function writeReport({ staticFails, scorerFails, regression, rows, pass, generated }) {
+  const outDir = join(root, "docs/reports");
+  mkdirSync(outDir, { recursive: true });
+  const mdPath = join(outDir, "2026-11-29-sanensou-keyword-qa.md");
+  const criteria = [
+    ["a", "選択項目が本文に出る", generated ? "生成結果の missing:* を参照" : "NOT RUN"],
+    ["b", "禁止語 0", generated ? "生成結果の forbidden:* を参照" : "NOT RUN"],
+    ["c", "花火は選択時のみ", generated ? "生成結果の fireworks-* を参照" : "NOT RUN"],
+    ["d", "業態誤認 0", generated ? "生成結果の forbidden（バー・飲み・整体など）を参照" : "NOT RUN"],
+    ["e", "未確認事実 0", generated ? "生成結果の forbidden（温泉・料金・徒歩・3℃など）を参照" : "NOT RUN"],
+    ["f", "見出し（熱海の貸別荘 / Private villa in Atami）", generated ? "生成結果の heading を参照" : "NOT RUN"],
+    ["g", "文が途中切れでない", generated ? "生成結果の truncated を参照" : "NOT RUN"],
+  ];
+  const lines = [
+    "# sanensou keyword QA",
+    "",
+    "Date: 2026-11-29",
+    generated
+      ? `Result: **${pass}/${CASES.length}** generated reviews passed the checker`
+      : "Result: **生成QAは未実施**（この環境に `OPENAI_API_KEY` が無い。口コミ本文は生成していない）",
+    "",
+    "対象は `/sanensou` のみ。legacy-generator。`reviewMode` なし。本番には出していない。",
+    "",
+    "## 生成QA（約20件）",
+    "",
+    generated
+      ? "OpenAI（gpt-4o-mini、本番の `generateReview`）で生成した。"
+      : "日14・英6の組み合わせは `scripts/qa-sanensou-keywords.mjs` の `CASES` に定義済み。APIキーが無いため、合否は付けていない。",
+    "",
+    "| # | 基準 | 結果 |",
+    "|---|------|------|",
+    ...criteria.map(([id, name, result]) => `| ${id} | ${name} | ${result} |`),
+    "",
+  ];
+  if (generated) {
+    lines.push("| # | lang | keywords | companion | visit | ok | fails | sample |");
+    lines.push("|---|------|----------|-----------|-------|----|-------|--------|");
+    for (const row of rows) {
+      lines.push(
+        `| ${row.i} | ${row.language} | ${row.keywords.join(" / ")} | ${row.companion} | ${row.visitType} | ${row.ok ? "PASS" : "FAIL"} | ${row.fails.join(", ") || "-"} | ${String(row.text).replace(/\|/g, "/").replace(/\n/g, " ").slice(0, 80)} |`
+      );
+    }
+    lines.push("");
+  } else {
+    lines.push("再実行: `node --env-file=.env.local scripts/qa-sanensou-keywords.mjs`");
+    lines.push("");
+  }
+  lines.push("## 静的チェック（生成ではない）");
+  lines.push("");
+  lines.push(staticFails.length ? `FAIL: ${staticFails.join(", ")}` : "PASS: 日本語キーが UI / keywordVariations / keywordContextsEn で一致。placeId は空。googleMapsUrl は共有URL。reviewMode なし。activityType は宿泊。見出し文言あり。");
+  lines.push("");
+  lines.push("## 判定関数の自己テスト（手書き短文。生成結果ではない）");
+  lines.push("");
+  lines.push(scorerFails.length ? `FAIL: ${scorerFails.join(" / ")}` : "PASS: 見出しありの短文、花火の未選択、一人と泊まり、英語見出しを判定できた。");
+  lines.push("");
+  lines.push("## 既存店の diff");
+  lines.push("");
+  lines.push(`actions.ts / stores.ts の削除行: ${regression.deletedCount}`);
+  lines.push(
+    regression.suspicious.length
+      ? `要確認: ${regression.suspicious.join(" || ")}`
+      : "既存店のキーワード行や storeId を削除した行は無い。"
+  );
+  lines.push("");
+  writeFileSync(mdPath, lines.join("\n"));
+  console.log(`Wrote ${mdPath}`);
+}
+
+function main() {
+  const staticFails = staticChecks();
+  const scorerFails = scorerSelfCheck();
+  const regression = regressionNotes();
+  if (!process.env.OPENAI_API_KEY) {
+    writeReport({ staticFails, scorerFails, regression, rows: [], pass: 0, generated: false });
+    console.error("OPENAI_API_KEY is not set. Generation QA was not run.");
+    process.exit(staticFails.length || scorerFails.length ? 1 : 0);
+  }
+  const tmp = prepareTempActions();
+  const rows = [];
+  let pass = 0;
+  for (let i = 0; i < CASES.length; i++) {
+    const c = CASES[i];
+    const payload = { ...c, clientId: `qa-sanensou-${i}-${Date.now()}` };
+    process.stderr.write(`#${i + 1}/${CASES.length} ${c.language} ${c.keywords.join("+")}\n`);
+    const r = generateOnce(payload);
+    const text = (r.stdout || "").trim();
+    const fails = r.status !== 0 || !text ? ["generate-fail"] : score(text, c);
+    if (fails.length === 0) pass += 1;
+    rows.push({ i: i + 1, ...c, text, fails, ok: fails.length === 0 });
+  }
+  try {
+    unlinkSync(tmp);
+  } catch {}
+  writeReport({ staticFails, scorerFails, regression, rows, pass, generated: true });
+  console.log(`Pass ${pass}/${CASES.length}`);
+  process.exit(pass === CASES.length && staticFails.length === 0 ? 0 : 1);
+}
+
+main();

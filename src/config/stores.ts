@@ -567,6 +567,90 @@ export const stores: Record<string, StoreConfig> = {
     singlePageLayout: true,
   },
 
+  /**
+   * 山縁荘（San en sou）— 熱海・上多賀の貸切貸別荘
+   * 方針: docs/plans/2026-11-29-sanensou-rb-workorder.md
+   * placeId(ChIJ)未確認のため空。Mapsは依頼者共有URL。legacy-generator のまま。
+   * 公式ロゴは黒文字の透過PNG。画面が黒のため logoGlow で反転して読めるようにする。
+   */
+  "sanensou": {
+    id: "sanensou",
+    name: "山縁荘",
+    nameEn: "San en sou",
+    logoPath: "/sanensou-logo.png",
+    googleMapsUrl: "https://share.google/TRhm8jBJ9NjvFXlVj",
+    placeId: "",
+
+    theme: {
+      primaryColor: "#b35f18",
+      secondaryColor: "#242424",
+      logoGlow:
+        "invert(1) drop-shadow(0 0 8px rgba(179, 95, 24, 0.28))",
+    },
+
+    features: {
+      keywords: {
+        enabled: true,
+        options: {
+          ja: [
+            "景色・夜景がよかった",
+            "貸切一軒家で気がねなく過ごせた",
+            "岩風呂がプライベートでよかった",
+            "デッキでBBQを楽しめた",
+            "花火を宿から見られた",
+            "山の上が静かで落ち着いていた",
+          ],
+          en: [
+            "Great views and night views",
+            "Had the whole house to ourselves",
+            "Private rock bath was relaxing",
+            "Enjoyed BBQ on the deck",
+            "Watched fireworks from the villa",
+            "Quiet and calm up in the mountains",
+          ],
+        },
+      },
+      companion: {
+        enabled: true,
+        options: {
+          ja: ["家族", "友達", "恋人", "一人"],
+          en: ["Family", "Friends", "Partner", "Solo"],
+        },
+      },
+      gender: {
+        enabled: true,
+        options: {
+          ja: ["男性", "女性"],
+          en: ["Male", "Female"],
+        },
+      },
+      visitType: {
+        enabled: true,
+        options: {
+          ja: ["旅行・観光", "地元"],
+          en: ["Travel / sightseeing", "Local"],
+        },
+      },
+      staffName: {
+        enabled: false,
+        placeholder: {
+          ja: "",
+          en: "",
+        },
+      },
+      rating: {
+        enabled: true,
+        default: 5,
+      },
+    },
+
+    promptContext: {
+      ja: "静岡県熱海市上多賀の高台にある、海と街を一望できる貸切一軒家「山縁荘」。一日一組の貸別荘。プライベートな岩風呂、デッキでのBBQ（食材は持参）、セルフチェックイン。花火は見える場合があるだけ。温泉・食事提供・フロント接客はない。駅徒歩・料金・「必ず花火」・「3℃涼しい」の断定は書かない。",
+      en: "San en sou is a one-group private rental villa on a hill in Kamitaga, Atami, Shizuoka, with views over the sea and town, a private rock bath, and deck BBQ (guests bring food). Self check-in. Fireworks are only sometimes visible. No hot spring, no meals, no front-desk service. Do not claim walking distance to the station, prices, guaranteed fireworks, or that it is always 3 degrees cooler.",
+    },
+    singlePageLayout: true,
+  },
+
   // マスターテンプレート（新規店舗用のコピー元。質問項目・UIはBARVELと同じ。名前・ロゴ・URL・キーワードだけ差し替えて使う）
   "_template": {
     id: "_template",
