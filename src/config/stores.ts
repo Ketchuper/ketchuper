@@ -71,6 +71,16 @@ export interface StoreConfig {
     en: string;
   };
 
+  // 設問見出しの上書き（業態ごとに文言だけ変える。未指定はページ既定）
+  sectionLabels?: {
+    rating?: { ja: string; en: string };
+    gender?: { ja: string; en: string };
+    visitType?: { ja: string; en: string };
+    keywords?: { ja: string; en: string };
+    companion?: { ja: string; en: string };
+    staffName?: { ja: string; en: string };
+  };
+
   // 1ページ構成（入力〜生成を1画面に収める）
   singlePageLayout?: boolean;
 }
@@ -489,12 +499,22 @@ export const stores: Record<string, StoreConfig> = {
           ],
         },
       },
+      // companion 枠を「おすすめ相手」に転用（同伴ではない）
       companion: {
-        // 整体院では同伴はMEO寄与が薄く、UIもバー寄りのためオフ
-        enabled: false,
+        enabled: true,
         options: {
-          ja: [],
-          en: [],
+          ja: [
+            "長い不調で相談したい人",
+            "原因から整えたい人",
+            "初めての整体選びに悩んでいる人",
+            "もっと元気に日々を過ごしたい人",
+          ],
+          en: [
+            "People with lingering discomfort",
+            "People who want to address the cause",
+            "First-timers choosing a seitai clinic",
+            "People who want more energy day to day",
+          ],
         },
       },
       gender: {
@@ -504,12 +524,12 @@ export const stores: Record<string, StoreConfig> = {
           en: ["Male", "Female"],
         },
       },
+      // visitType 枠を「症状の期間」に転用（地元／観光ではない）
       visitType: {
-        // 地元／観光は近隣院に不向きのためオフ（地名はプロンプトで毎回「洋光台」）
-        enabled: false,
+        enabled: true,
         options: {
-          ja: [],
-          en: [],
+          ja: ["今日から", "1週間前から", "何ヶ月も前から", "何年も前から"],
+          en: ["Since today", "About a week", "For months", "For years"],
         },
       },
       staffName: {
@@ -525,11 +545,26 @@ export const stores: Record<string, StoreConfig> = {
       },
     },
 
-    promptContext: {
-      ja: "横浜市磯子区・洋光台駅前の整体院「Next整体KINMAQ 横浜洋光台駅前院」。国家資格の理学療法士による筋膜整体。肩こり・腰痛・姿勢や動きの相談に対応。整骨院・保険適用・効果保証・料金断定は書かない。同伴・地元観光の設定は使わない。",
-      en: "Next Seitai KINMAQ Yokohama Yokodai: a seitai (bodywork) clinic near Yokodai Station in Isogo, Yokohama. Fascia-focused care by licensed physical therapists. Do not invent insurance coverage, guaranteed cures, or prices. Do not invent companions or tourist framing.",
+    sectionLabels: {
+      rating: { ja: "評価", en: "Rating" },
+      gender: { ja: "性別を選んでください", en: "Select your gender" },
+      visitType: {
+        ja: "どのくらいの期間、悩んでいましたか？",
+        en: "How long had you been dealing with it?",
+      },
+      keywords: { ja: "良かったこと（複数可）", en: "What went well (multi)" },
+      companion: {
+        ja: "どんな人におすすめですか？",
+        en: "Who would you recommend this to?",
+      },
     },
-    singlePageLayout: false,
+
+    promptContext: {
+      ja: "横浜市磯子区・洋光台駅前の整体院「Next整体KINMAQ 横浜洋光台駅前院」。国家資格の理学療法士による筋膜整体。肩こり・腰痛・姿勢や動きの相談に対応。整骨院・保険適用・効果保証・料金断定は書かない。visitTypeは症状の期間、companionはおすすめ相手（同伴ではない）。",
+      en: "Next Seitai KINMAQ Yokohama Yokodai: a seitai clinic near Yokodai Station. visitType=symptom duration, companion=recommend-for persona (not who you came with). No cure/insurance/price claims.",
+    },
+    // 院向け: 評価→性別→良かったこと→期間→おすすめ の順で1画面
+    singlePageLayout: true,
   },
 
   // マスターテンプレート（新規店舗用のコピー元。質問項目・UIはBARVELと同じ。名前・ロゴ・URL・キーワードだけ差し替えて使う）

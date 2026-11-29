@@ -68,6 +68,67 @@ function isLikelyStaffName(value: string): boolean {
   return true;
 }
 
+/**
+ * kinmaq-yokodai 専用: 生成文に必須要素があり、禁止要素が無いか検査する。
+ * visitType=症状の期間 / companion=おすすめ相手。
+ */
+function kinmaqReviewOk(
+  text: string,
+  lang: "ja" | "en",
+  keywords: string[],
+  visitType: string,
+  companion: string
+): boolean {
+  if (!text) return false;
+  const ja = lang === "ja";
+  // 禁止
+  if (/国家資格|完治|治った|再発しない|保険|整骨院|接骨院|病院|医師|どこへ行っても|どこに行っても|cured|insurance|hospital|seikotsu|nowhere else|nationally|licensed|certified/i.test(text)) return false;
+  if (/円|¥|価格|料金/.test(text)) return false;
+  // 洋光台 + 整体
+  if (ja) {
+    if (!text.includes("洋光台") || !text.includes("整体")) return false;
+  } else if (!/yokodai/i.test(text)) {
+    return false;
+  }
+  // 期間
+  const dur: Record<string, RegExp> = {
+    "今日から": /今日|すぐ|早め|最近|気づ|today|recent|just started|noticed/i,
+    "1週間前から": /1週間|一週間|週間|week/i,
+    "何ヶ月も前から": /何ヶ月|数ヶ月|ヶ月|months?/i,
+    "何年も前から": /何年|数年|年間|長年|years?/i,
+  };
+  if (dur[visitType] && !dur[visitType].test(text)) return false;
+  // おすすめ
+  if (!/おすすめ|オススメ|recommend|suggest/i.test(text)) return false;
+  const rec: Record<string, RegExp> = {
+    "長い不調で相談したい人": /長く続く|長引|長い不調|慢性|lingering|long[- ]?lasting/i,
+    "原因から整えたい人": /原因|cause|root/i,
+    "初めての整体選びに悩んでいる人": /初めて|はじめて|first/i,
+    "もっと元気に日々を過ごしたい人": /元気|energetic|energy|day to day/i,
+  };
+  if (rec[companion] && !rec[companion].test(text)) return false;
+  // 未選択の固有テーマを足さない
+  if (!keywords.includes("理学療法士の施術") && /理学療法士|\bPT\b|physical therap/i.test(text)) return false;
+  if (!keywords.includes("筋膜整体") && /筋膜|fascia/i.test(text)) return false;
+  if (!keywords.includes("肩こり・腰痛の相談") && /肩|腰|首|shoulder|lower back|neck/i.test(text)) return false;
+  // 選択テーマが入っているか
+  const themes: Record<string, RegExp> = {
+    "洋光台駅前": /駅|Yokodai Station|near Yokodai/i,
+    "理学療法士の施術": /理学療法|PT|physical therap/i,
+    "筋膜整体": /筋膜|fascia/i,
+    "肩こり・腰痛の相談": /肩|腰|shoulder|back/i,
+    "姿勢・動きの相談": /姿勢|動き|posture|movement/i,
+    "長く続く不調の相談": /長引|長く|慢性|ずっと|気になって|不調|lingering|long[- ]?last|discomfort/i,
+  };
+  for (const kw of keywords) {
+    if (themes[kw] && !themes[kw].test(text)) return false;
+  }
+  // 途中切れ
+  const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
+  if (!/[。！？.!?」』）)]$/.test(tail)) return false;
+  return true;
+}
+
 export async function generateReview(
   keywords: string[], 
   staffName: string, 
@@ -295,6 +356,20 @@ export async function generateReview(
     const genderEn = gender === "女性" ? "female" : "male";
     const visitTypeEn = visitType === "観光" ? "tourist" : "local";
     const companionText = companionEn[companion] || "friends";
+
+    // kinmaq-yokodai: visitType=症状の期間 / companion=おすすめ相手（同伴ではない）
+    const kinmaqDurationEn: Record<string, string> = {
+      "今日から": "the discomfort started recently (around today)",
+      "1週間前から": "the discomfort had been going on for about a week",
+      "何ヶ月も前から": "the discomfort had lasted for several months",
+      "何年も前から": "the discomfort had lasted for years",
+    };
+    const kinmaqRecommendEn: Record<string, string> = {
+      "長い不調で相談したい人": "people who want to consult about lingering discomfort",
+      "原因から整えたい人": "people who want to look at the cause, not just the sore spot",
+      "初めての整体選びに悩んでいる人": "people who are unsure about choosing a seitai clinic for the first time",
+      "もっと元気に日々を過ごしたい人": "people who want to feel more energetic day to day",
+    };
     
     const keywordContextsEn: Record<string, string> = {
       "ダーツ・ビリヤード無料": "Emphasize that darts, pool, and karaoke are ALL FREE and unlimited. Mention how incredible the value is",
@@ -358,13 +433,12 @@ export async function generateReview(
       !keywords.includes("筋膜整体") ? "Do NOT say fascia" : null,
       !keywords.includes("肩こり・腰痛の相談") ? "Do NOT say stiff shoulders, lower back, or shoulder/back pain" : null,
       !keywords.includes("姿勢・動きの相談") ? "Do NOT say posture or movement issues" : null,
-      !keywords.includes("長く続く不調の相談") ? "Do NOT say lingering/chronic discomfort" : null,
       !keywords.includes("洋光台駅前") ? "Do NOT emphasize station-front convenience beyond naming Yokodai" : null,
     ].filter(Boolean).join("; ");
     const strictRulesEn = isKinmaqYokodai
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly**
-2. **Length: 110-170 characters**
+2. **Length: 130-200 characters**
 3. **Calm, authentic clinic-customer tone** (not tipsy, not party)
 4. **Past tense**
 5. **Use 0-1 emoji** (optional; no alcohol emojis)
@@ -373,7 +447,9 @@ export async function generateReview(
 8. **Mention ONLY selected bullets.** Unselected bans: ${kinmaqForbidUnselected || "none"}
 9. **FORBIDDEN:** cured/healed/guaranteed results, insurance coverage, hospital/doctor claims, price numbers, comparing other clinics, calling it a seikotsu-in (整骨院), bar/drinks/darts/karaoke
 10. **Do not invent hours or closed days**
-${hasStaff ? `11. **You may thank ${staffMentionEn} lightly**` : "11. **Do not invent staff names**"}`
+11. **State the duration of discomfort explicitly once** using clear words (e.g. "for years", "for months", "for about a week", "since recently"), without naming a body part (neck/shoulder/back) unless that bullet was selected; never say "licensed", "certified" or "nationally licensed" (credentials are unverified)
+12. **End with ONE soft recommendation sentence** for the given audience (e.g. "I'd recommend it to people who…")
+${hasStaff ? `13. **You may thank ${staffMentionEn} lightly**` : "13. **Do not invent staff names**"}`
       : isMimosaKoza
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
@@ -416,6 +492,8 @@ ${companionText === "solo" && keywords.includes("スタッフ最高") ? `"Stoppe
 - Rating: ${rating} stars
 ${isKinmaqYokodai
   ? `- Setting: neighborhood seitai visit in Yokodai (do NOT mention companions, local vs tourist, or vacation travel)
+- How long you had been bothered: ${kinmaqDurationEn[visitType] || "not specified"} (mention once in neutral wording; do NOT claim a cure)
+- Recommend to (end the review with ONE soft sentence): ${kinmaqRecommendEn[companion] || "not specified"} (do NOT bash other clinics; do NOT say "nowhere else could help")
 `
   : `- Visit type: ${visitTypeEn} (${visitTypeEn === "local" ? "You live in Okinawa" : "You're visiting Okinawa for travel"})
 - Came with: ${companionText}
@@ -440,7 +518,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
     try {
       console.log(`🚀 OpenAI実行開始 (EN)`, { keywords, staffName, rating, companion, gender, visitType });
       
-      const completion = await openai.chat.completions.create({
+      const requestEn = () => openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
@@ -461,7 +539,17 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
         top_p: 0.95,
       });
       
-      const reviewText = completion.choices[0]?.message?.content || "";
+      let completion = await requestEn();
+      let reviewText = completion.choices[0]?.message?.content || "";
+      // kinmaq-yokodai のみ: 必須要素が欠けたら最大3回まで再生成
+      if (isKinmaqYokodai) {
+        for (let a = 0; a < 4 && !kinmaqReviewOk(reviewText, "en", keywords, visitType, companion); a++) {
+          completion = await requestEn();
+          reviewText = completion.choices[0]?.message?.content || reviewText;
+        }
+        // 資格は未確認のため、残っていたら語句を落とす
+        reviewText = reviewText.replace(/\b(nationally[- ])?(licensed|certified)\s+/gi, "");
+      }
       
       if (!reviewText) {
         throw new Error("OpenAI returned empty response");
@@ -574,8 +662,24 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
     "none": "店名は入れなくても良い（自然な流れ優先）"
   };
 
+  // kinmaq-yokodai: visitType=症状の期間 / companion=おすすめ相手（同伴ではない）
+  const kinmaqDurationJa: Record<string, string> = {
+    "今日から": "不調に気づいたのは今日からで、早めに相談した",
+    "1週間前から": "不調が1週間ほど続いていた",
+    "何ヶ月も前から": "不調が何ヶ月も続いていた",
+    "何年も前から": "不調に何年も悩んでいた",
+  };
+  const kinmaqRecommendJa: Record<string, string> = {
+    "長い不調で相談したい人": "長く続く不調を相談したい人におすすめ",
+    "原因から整えたい人": "原因から整えたい人におすすめ",
+    "初めての整体選びに悩んでいる人": "初めての整体選びで迷っている人におすすめ",
+    "もっと元気に日々を過ごしたい人": "もっと元気に日々を過ごしたい人におすすめ",
+  };
+  const kinmaqDuration = kinmaqDurationJa[visitType] || "";
+  const kinmaqRecommend = kinmaqRecommendJa[companion] || "";
+
   const kinmaqVisitLine = isKinmaqYokodai
-    ? `${params.includeTime ? params.timeContext : ""}${storeSpecificSettings.activityType}を受けに行きました。`
+    ? `${params.includeTime ? params.timeContext : ""}${storeSpecificSettings.activityType}を受けに行きました。${kinmaqDuration ? `（${kinmaqDuration}）` : ""}`
     : `${params.includeTime ? params.timeContext : ""}${companion}と${storeSpecificSettings.activityType}に行きました。`;
 
   const prompt = `あなたは${isFemale ? "20代後半の女性" : "20代後半の男性"}。${storeSpecificSettings.locationContext}。Googleマップに口コミを書いています。
@@ -624,6 +728,8 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・締めは「音楽好きが集まる場所」「また顔を出したい」など居場所感で終えてよい。ただし「常連が多い」「毎週イベント」など未確認の事実は書かない`
   : isKinmaqYokodai
   ? `・同伴者（友達・家族・恋人・一人）や地元／観光の話は書かない
+・悩んでいた期間は必ず1回、期間が分かる言葉で書く（例: 「今日から」「1週間ほど」「何ヶ月も」「何年も」）: 「${kinmaqDuration || "（指定なし）"}」。「長引く」だけでは不可。選んでいない部位（首・肩・腰など）や「国家資格」は書かない。「治った」「改善した」と結ばない
+・締めは1文だけ、次のフレーズをそのまま使って結ぶ（言い換え・別の相手への変更は不可）: 「${kinmaqRecommend || "（指定なし）"}」。他院批判・「どこへ行っても〜」は書かない
 ・業態は整体院。毎回「洋光台」と「整体」を本文に入れる（言い換えて消さない）
 ・整骨院・接骨院・病院・医師・保険適用・完治・治った・再発しない・価格・円・他店比較は禁止
 ・飲み屋・ダーツ・カラオケ・ハシゴ酒などの表現は禁止
@@ -709,7 +815,7 @@ ${rating < 5 ? "・小さな不満を入れても良い" : ""}
       params 
     });
     
-    const completion = await openai.chat.completions.create({
+    const requestJa = () => openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
@@ -727,8 +833,18 @@ ${rating < 5 ? "・小さな不満を入れても良い" : ""}
       frequency_penalty: 0.4, // 繰り返し抑制
       presence_penalty: 0.4,  // 新表現促進
     });
-    
-    const reviewText = completion.choices[0]?.message?.content || "";
+
+    let completion = await requestJa();
+    let reviewText = completion.choices[0]?.message?.content || "";
+    // kinmaq-yokodai のみ: 必須要素が欠けたら最大3回まで再生成
+    if (isKinmaqYokodai) {
+      for (let a = 0; a < 4 && !kinmaqReviewOk(reviewText, "ja", keywords, visitType, companion); a++) {
+        completion = await requestJa();
+        reviewText = completion.choices[0]?.message?.content || reviewText;
+      }
+      // 資格は未確認のため、残っていたら語句を落とす
+      reviewText = reviewText.replace(/国家資格を?持つ?の?/g, "");
+    }
     
     if (!reviewText) {
       throw new Error("OpenAI returned empty response");

@@ -59,15 +59,18 @@ export default function StoreReviewBooster() {
     setStoreConfig(config);
     setRating(config.features.rating.default);
     
-    // デフォルト値を設定
+    // デフォルト値を設定（kinmaq-yokodai のみ Toggle の value に合わせ ja キー固定。他店は従来どおり）
+    const useJaKeys = storeId === "kinmaq-yokodai";
+    const pick = (opts: { ja: string[]; en: string[] }) =>
+      (useJaKeys ? opts.ja[0] : opts[language][0]) || "";
     if (config.features.companion.enabled) {
-      setCompanion(config.features.companion.options[language][0]);
+      setCompanion(pick(config.features.companion.options));
     }
     if (config.features.gender.enabled) {
-      setGender(config.features.gender.options[language][0]);
+      setGender(pick(config.features.gender.options));
     }
     if (config.features.visitType.enabled) {
-      setVisitType(config.features.visitType.options[language][0]);
+      setVisitType(pick(config.features.visitType.options));
     }
   }, [storeId, language]);
 
@@ -270,145 +273,121 @@ export default function StoreReviewBooster() {
         }
       `}</style>
 
-      {/* 単一ページ構成（良かったポイントは2×2デフォルト）順序: 評価→ご本人は？→来店タイプ→良かったポイント→誰と→推しスタッフ */}
+      {/* 単一ページ構成。院フォーム(kinmaq)は 評価→性別→良かったこと→期間→おすすめ */}
       {isSinglePage ? (
       <main className="max-w-2xl mx-auto w-full px-0 sm:px-2 space-y-6 mt-4">
-            {storeConfig.features.rating.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "評価 ⭐" : "Rating ⭐"}
-                </h2>
-                <div className="flex gap-1 flex-wrap">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      onClick={() => setRating(star)}
-                      className={`p-2 rounded-lg transition-all ${
-                        rating >= star ? "text-amber-400 scale-105" : "text-gray-500 hover:text-amber-200"
-                      }`}
-                    >
-                      <Star className="h-7 w-7" fill={rating >= star ? "currentColor" : "none"} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-            {storeConfig.features.gender.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "ご本人は？ 👤" : "You are? 👤"}
-                </h2>
-                <div className="grid grid-cols-2 gap-3 w-full">
-                  <ToggleGroup
-                    type="single"
-                    value={gender}
-                    onValueChange={(value) => value && setGender(value)}
-                    className="contents"
-                  >
-                    {storeConfig.features.gender.options[language].map((option, index) => (
-                      <ToggleGroupItem
-                        key={index}
-                        value={storeConfig.features.gender.options.ja[index]}
-                        className="w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl"
+            {(() => {
+              const labels = storeConfig.sectionLabels;
+              const L = {
+                rating: labels?.rating?.[language] ?? (language === "ja" ? "評価 ⭐" : "Rating ⭐"),
+                gender: labels?.gender?.[language] ?? (language === "ja" ? "ご本人は？ 👤" : "You are? 👤"),
+                visitType: labels?.visitType?.[language] ?? (language === "ja" ? "どんな来店でしたか？ 🚶" : "What brought you in? 🚶"),
+                keywords: labels?.keywords?.[language] ?? (language === "ja" ? "良かったポイント 🎯" : "What You Enjoyed 🎯"),
+                companion: labels?.companion?.[language] ?? (language === "ja" ? "誰と来ましたか？ 👥" : "Who did you come with? 👥"),
+                staffName: labels?.staffName?.[language] ?? (language === "ja" ? "推しスタッフ（いれば）" : "Favorite staff (if any)"),
+              };
+              const clinicOrder = storeId === "kinmaq-yokodai";
+              const toggleClass =
+                "w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl";
+
+              const ratingSection = storeConfig.features.rating.enabled && (
+                <section key="rating" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.rating}</h2>
+                  <div className="flex gap-1 flex-wrap">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        onClick={() => setRating(star)}
+                        className={`p-2 rounded-lg transition-all ${
+                          rating >= star ? "text-amber-400 scale-105" : "text-gray-500 hover:text-amber-200"
+                        }`}
                       >
-                        {option}
-                      </ToggleGroupItem>
+                        <Star className="h-7 w-7" fill={rating >= star ? "currentColor" : "none"} />
+                      </button>
                     ))}
-                  </ToggleGroup>
-                </div>
-              </section>
-            )}
-            {storeConfig.features.visitType.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "どんな来店でしたか？ 🚶" : "What brought you in? 🚶"}
-                </h2>
-                <div className="grid grid-cols-2 gap-3 w-full">
-                  <ToggleGroup
-                    type="single"
-                    value={visitType}
-                    onValueChange={(value) => value && setVisitType(value)}
-                    className="contents"
-                  >
-                    {storeConfig.features.visitType.options[language].map((option, index) => (
-                      <ToggleGroupItem
-                        key={index}
-                        value={storeConfig.features.visitType.options.ja[index]}
-                        className="w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl"
-                      >
-                        {option}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
-              </section>
-            )}
-            {storeConfig.features.keywords.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "良かったポイント 🎯" : "What You Enjoyed 🎯"}
-                </h2>
-                <p className="text-xs text-gray-400">
-                  {language === "ja" ? "当てはまるものをいくつでも選べます（複数選択OK）" : "Select all that apply (multiple OK)"}
-                </p>
-                <div className="grid grid-cols-2 gap-3 w-full">
-                  <ToggleGroup
-                    type="multiple"
-                    value={keywords}
-                    onValueChange={setKeywords}
-                    className="contents"
-                  >
-                    {storeConfig.features.keywords.options[language].map((keyword, index) => (
-                      <ToggleGroupItem
-                        key={index}
-                        value={storeConfig.features.keywords.options.ja[index]}
-                        className="w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl"
-                      >
-                        {keyword}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
-              </section>
-            )}
-            {storeConfig.features.companion.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "誰と来ましたか？ 👥" : "Who did you come with? 👥"}
-                </h2>
-                <div className="grid grid-cols-2 gap-3 w-full">
-                  <ToggleGroup
-                    type="single"
-                    value={companion}
-                    onValueChange={(value) => value && setCompanion(value)}
-                    className="contents"
-                  >
-                    {storeConfig.features.companion.options[language].map((option, index) => (
-                      <ToggleGroupItem
-                        key={index}
-                        value={storeConfig.features.companion.options.ja[index]}
-                        className="w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl"
-                      >
-                        {option}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
-              </section>
-            )}
-            {storeConfig.features.staffName.enabled && (
-              <section className="space-y-2">
-                <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">
-                  {language === "ja" ? "推しスタッフ（いれば）" : "Favorite staff (if any)"}
-                </h2>
-                <input
-                  value={staff}
-                  onChange={(e) => setStaff(e.target.value)}
-                  placeholder={storeConfig.features.staffName.placeholder?.[language] ?? (language === "ja" ? "いれば教えてください" : "If any")}
-                  className="w-full bg-white/5 border border-white/10 text-white placeholder:text-gray-500 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none"
-                />
-              </section>
-            )}
+                  </div>
+                </section>
+              );
+
+              const genderSection = storeConfig.features.gender.enabled && (
+                <section key="gender" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.gender}</h2>
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <ToggleGroup type="single" value={gender} onValueChange={(value) => value && setGender(value)} className="contents">
+                      {storeConfig.features.gender.options[language].map((option, index) => (
+                        <ToggleGroupItem key={index} value={storeConfig.features.gender.options.ja[index]} className={toggleClass}>
+                          {option}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </section>
+              );
+
+              const visitTypeSection = storeConfig.features.visitType.enabled && (
+                <section key="visitType" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.visitType}</h2>
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <ToggleGroup type="single" value={visitType} onValueChange={(value) => value && setVisitType(value)} className="contents">
+                      {storeConfig.features.visitType.options[language].map((option, index) => (
+                        <ToggleGroupItem key={index} value={storeConfig.features.visitType.options.ja[index]} className={toggleClass}>
+                          {option}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </section>
+              );
+
+              const keywordsSection = storeConfig.features.keywords.enabled && (
+                <section key="keywords" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.keywords}</h2>
+                  <p className="text-xs text-gray-400">
+                    {language === "ja" ? "当てはまるものをいくつでも選べます（複数選択OK）" : "Select all that apply (multiple OK)"}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <ToggleGroup type="multiple" value={keywords} onValueChange={setKeywords} className="contents">
+                      {storeConfig.features.keywords.options[language].map((keyword, index) => (
+                        <ToggleGroupItem key={index} value={storeConfig.features.keywords.options.ja[index]} className={toggleClass}>
+                          {keyword}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </section>
+              );
+
+              const companionSection = storeConfig.features.companion.enabled && (
+                <section key="companion" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.companion}</h2>
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <ToggleGroup type="single" value={companion} onValueChange={(value) => value && setCompanion(value)} className="contents">
+                      {storeConfig.features.companion.options[language].map((option, index) => (
+                        <ToggleGroupItem key={index} value={storeConfig.features.companion.options.ja[index]} className={toggleClass}>
+                          {option}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </section>
+              );
+
+              const staffSection = storeConfig.features.staffName.enabled && (
+                <section key="staff" className="space-y-2">
+                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.staffName}</h2>
+                  <input
+                    value={staff}
+                    onChange={(e) => setStaff(e.target.value)}
+                    placeholder={storeConfig.features.staffName.placeholder?.[language] ?? (language === "ja" ? "いれば教えてください" : "If any")}
+                    className="w-full bg-white/5 border border-white/10 text-white placeholder:text-gray-500 px-3 py-2.5 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none"
+                  />
+                </section>
+              );
+
+              return clinicOrder
+                ? [ratingSection, genderSection, keywordsSection, visitTypeSection, companionSection, staffSection]
+                : [ratingSection, genderSection, visitTypeSection, keywordsSection, companionSection, staffSection];
+            })()}
 
         <Button 
           onClick={handleGenerate} 
