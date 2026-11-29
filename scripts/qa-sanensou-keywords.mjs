@@ -16,35 +16,35 @@ const root = join(__dirname, "..");
 const KEYWORDS = [
   "景色・夜景がよかった",
   "貸切一軒家で気がねなく過ごせた",
-  "岩風呂がプライベートでよかった",
+  "岩風呂がよかった",
   "デッキでBBQを楽しめた",
   "花火を宿から見られた",
   "山の上が静かで落ち着いていた",
+  "朝日が見えた",
 ];
-const COMPANIONS = ["家族", "友達", "恋人", "一人"];
-const VISITS = ["旅行・観光", "地元"];
+const COMPANIONS = ["家族", "友達", "恋人", "夫婦"];
 
 const CASES = [
-  { language: "ja", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[3]], companion: COMPANIONS[0], gender: "男性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[4]], companion: COMPANIONS[1], gender: "女性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[2], KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[4], KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[5], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[2], KEYWORDS[3]], companion: COMPANIONS[0], gender: "男性", visitType: VISITS[0] },
-  { language: "ja", keywords: [KEYWORDS[4], KEYWORDS[5]], companion: COMPANIONS[3], gender: "女性", visitType: VISITS[1] },
-  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1], KEYWORDS[2], KEYWORDS[3], KEYWORDS[5]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[0] },
-  { language: "en", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
-  { language: "en", keywords: [KEYWORDS[1], KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
-  { language: "en", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: VISITS[0] },
-  { language: "en", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[1], gender: "男性", visitType: VISITS[1] },
-  { language: "en", keywords: [KEYWORDS[4]], companion: COMPANIONS[0], gender: "女性", visitType: VISITS[0] },
-  { language: "en", keywords: [KEYWORDS[5], KEYWORDS[1], KEYWORDS[2]], companion: COMPANIONS[3], gender: "男性", visitType: VISITS[1] },
+  { language: "ja", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[3]], companion: COMPANIONS[3], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[4]], companion: COMPANIONS[0], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[5]], companion: COMPANIONS[1], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[6]], companion: COMPANIONS[3], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[2], KEYWORDS[5]], companion: COMPANIONS[0], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[3], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[4], KEYWORDS[0], KEYWORDS[1]], companion: COMPANIONS[1], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[5], KEYWORDS[1]], companion: COMPANIONS[2], gender: "女性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[6], KEYWORDS[2]], companion: COMPANIONS[3], gender: "男性", visitType: "" },
+  { language: "ja", keywords: [KEYWORDS[0], KEYWORDS[1], KEYWORDS[2], KEYWORDS[3], KEYWORDS[5]], companion: COMPANIONS[0], gender: "男性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[0]], companion: COMPANIONS[0], gender: "女性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[1], KEYWORDS[5]], companion: COMPANIONS[3], gender: "男性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[2]], companion: COMPANIONS[2], gender: "女性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[3], KEYWORDS[0]], companion: COMPANIONS[1], gender: "男性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[4]], companion: COMPANIONS[0], gender: "女性", visitType: "" },
+  { language: "en", keywords: [KEYWORDS[6], KEYWORDS[5], KEYWORDS[1]], companion: COMPANIONS[3], gender: "男性", visitType: "" },
 ];
 
 function score(text, c) {
@@ -66,6 +66,16 @@ function score(text, c) {
   const banned = ["温泉", "露天", "飲み放題", "飲み", "ダーツ", "カラオケ", "ハシゴ酒", "接客", "スタッフ", "フロント", "料理", "食事", "朝食", "夕食", "レストラン", "駅ちか", "駅近", "徒歩", "料金", "無料", "円", "3℃", "３℃", "3度", "サウナ", "送迎", "プール", "整体", "古着", "居酒屋", "バー", "男性", "女性"];
   for (const b of banned) if (text.includes(b)) fail.push(`forbidden:${b}`);
   if (companion === "一人" && /一人と|ひとりと|with solo/i.test(text)) fail.push("solo-with");
+  if (companion === "夫婦" && /夫婦と|with (a )?couple/i.test(text)) fail.push("couple-with");
+  if (/恋人、夫婦|夫婦、恋人/.test(text)) fail.push("couple-listed-with-partner");
+  if (/夕日|夕陽|sunset|東側/i.test(text)) fail.push("sunset-or-direction");
+  const sunriseOn = keywords.includes("朝日が見えた");
+  const hasSunrise = /朝日|朝陽|\bsunrise\b/i.test(text);
+  if (sunriseOn && !hasSunrise) fail.push("sunrise-missing");
+  if (!sunriseOn && hasSunrise) fail.push("sunrise-unselected");
+  if (sunriseOn && /毎朝|毎日|通年|必ず朝|every morning|every day|year-round|always rises/i.test(text)) {
+    fail.push("sunrise-always");
+  }
 
   if (!ja) {
     const enBanned = [
@@ -82,7 +92,8 @@ function score(text, c) {
   const themes = {
     "景色・夜景がよかった": /景色|夜景|眺め|眺望|\bviews?\b|night\s*views?/i,
     "貸切一軒家で気がねなく過ごせた": /貸切|一軒家|気がね|気兼ね|丸ごと|whole house|to ourselves|entire house|private house/i,
-    "岩風呂がプライベートでよかった": /岩風呂|rock bath/i,
+    "岩風呂がよかった": /岩風呂|rock bath/i,
+    "朝日が見えた": /朝日|朝陽|\bsunrise\b/i,
     "デッキでBBQを楽しめた": /デッキ|\bBBQ\b|\bdeck\b|barbecue/i,
     "花火を宿から見られた": /花火|firework/i,
     "山の上が静かで落ち着いていた": /静か|落ち着|閑静|quiet|calm|peaceful/i,
@@ -90,7 +101,7 @@ function score(text, c) {
   for (const kw of keywords) {
     if (themes[kw] && !themes[kw].test(text)) fail.push(`missing:${kw}`);
   }
-  if (!keywords.includes("岩風呂がプライベートでよかった") && /岩風呂|rock bath/i.test(text)) fail.push("unselected:岩風呂");
+  if (!keywords.includes("岩風呂がよかった") && /岩風呂|rock bath/i.test(text)) fail.push("unselected:岩風呂");
   if (!keywords.includes("デッキでBBQを楽しめた") && /デッキ|\bBBQ\b|\bdeck\b|barbecue/i.test(text)) fail.push("unselected:BBQ");
 
   const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
@@ -113,6 +124,11 @@ function staticChecks() {
   if (!block.includes('primaryColor: "#b35f18"')) fails.push("primary");
   if (!block.includes('secondaryColor: "#242424"')) fails.push("secondary");
   if (!/staffName:\s*\{\s*enabled:\s*false/.test(block)) fails.push("staffName");
+  if (!/visitType:\s*\{\s*enabled:\s*false/.test(block)) fails.push("visitType-off");
+  const companionBlock = block.split("companion:")[1]?.split("gender:")[0] || "";
+  if (!companionBlock.includes('"夫婦"')) fails.push("companion-couple");
+  if (companionBlock.includes('"一人"')) fails.push("companion-solo-in-ui");
+  if (!actions.includes('"夫婦": "couple"')) fails.push("companionEn-couple");
   for (const kw of KEYWORDS) {
     if (!block.includes(`"${kw}"`)) fails.push(`ui-key:${kw}`);
     const asKey = new RegExp(`"${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*:`);
@@ -130,10 +146,11 @@ function staticChecks() {
   const expectedEn = [
     "Great views and night views",
     "Had the whole house to ourselves",
-    "Private rock bath was relaxing",
+    "Loved the rock bath",
     "Enjoyed BBQ on the deck",
     "Watched fireworks from the villa",
     "Quiet and calm up in the mountains",
+    "Watched the sunrise",
   ];
   for (const en of expectedEn) if (!enLine.includes(en)) fails.push(`en-label:${en}`);
   return fails;
@@ -181,6 +198,24 @@ function scorerSelfCheck() {
       text: "Private villa in Atami. The night view was lovely.",
       c: { language: "en", keywords: [KEYWORDS[0]], companion: "友達" },
       expect: [],
+    },
+    {
+      name: "couple must use 夫婦で",
+      text: "熱海の貸別荘に夫婦と泊まりに行きました。景色がよかったです。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "夫婦" },
+      expect: ["couple-with"],
+    },
+    {
+      name: "couple sentence ok",
+      text: "熱海の貸別荘に夫婦で泊まりました。景色がよかったです。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "夫婦" },
+      expect: [],
+    },
+    {
+      name: "sunrise only when selected",
+      text: "熱海の貸別荘に泊まりました。景色がよかったです。朝日が見えました。",
+      c: { language: "ja", keywords: [KEYWORDS[0]], companion: "家族" },
+      expect: ["sunrise-unselected"],
     },
   ];
   const fails = [];
@@ -265,6 +300,7 @@ function writeReport({ staticFails, scorerFails, regression, rows, pass, generat
       : "Result: **生成QAは未実施**（この環境に `OPENAI_API_KEY` が無い。口コミ本文は生成していない）",
     "",
     "対象は `/sanensou` のみ。legacy-generator。`reviewMode` なし。本番には出していない。",
+    "アンケート改訂: 来店タイプは無効（生成には `\"\"`。山縁荘は旅行・観光固定）。同行は家族 / 友達 / 恋人 / 夫婦。キーワードは7（岩風呂がよかった、朝日が見えた）。",
     "",
     "## 生成QA（約20件）",
     "",
@@ -296,7 +332,7 @@ function writeReport({ staticFails, scorerFails, regression, rows, pass, generat
   lines.push("");
   lines.push("## 判定関数の自己テスト（手書き短文。生成結果ではない）");
   lines.push("");
-  lines.push(scorerFails.length ? `FAIL: ${scorerFails.join(" / ")}` : "PASS: 見出しありの短文、花火の未選択、一人と泊まり、英語見出しを判定できた。");
+  lines.push(scorerFails.length ? `FAIL: ${scorerFails.join(" / ")}` : "PASS: 見出し、花火の未選択、一人と泊まり、夫婦と、夫婦で、朝日の未選択、英語見出しを判定できた。生成結果ではない。");
   lines.push("");
   lines.push("## 既存店の diff");
   lines.push("");

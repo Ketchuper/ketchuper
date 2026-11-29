@@ -71,6 +71,9 @@ export default function StoreReviewBooster() {
     }
     if (config.features.visitType.enabled) {
       setVisitType(pick(config.features.visitType.options));
+    } else if (storeId === "sanensou") {
+      // 無効時の state は ""。undefined ではないので generateReview の既定「地元」には落ちない。
+      setVisitType("");
     }
   }, [storeId, language]);
 

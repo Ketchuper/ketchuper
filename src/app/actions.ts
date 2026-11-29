@@ -159,6 +159,18 @@ function sanensouReviewOk(
   if (/温泉|露天|飲み放題|飲み|ダーツ|カラオケ|ハシゴ酒|接客|スタッフ|フロント|料理|食事|朝食|夕食|レストラン|駅ちか|駅近|徒歩|料金|無料|円|¥|3℃|３℃|3度|サウナ|送迎|プール|整体|古着|居酒屋|バー/.test(text)) return false;
   if (/男性|女性/.test(text)) return false;
   if (companion === "一人" && /一人と|ひとりと|with solo/i.test(text)) return false;
+  if (companion === "夫婦" && /夫婦と|with (a )?couple/i.test(text)) return false;
+  if (/恋人、夫婦|夫婦、恋人/.test(text)) return false;
+  if (/夕日|夕陽|sunset|東側/i.test(text)) return false;
+
+  const sunriseOn = keywords.includes("朝日が見えた");
+  const hasSunrise = /朝日|朝陽|\bsunrise\b/i.test(text);
+  if (sunriseOn) {
+    if (!hasSunrise) return false;
+    if (/毎朝|毎日|通年|必ず朝|every morning|every day|year-round|always rises/i.test(text)) return false;
+  } else if (hasSunrise) {
+    return false;
+  }
   if (!ja) {
     if (/\bonsen\b|hot spring|\bbar\b|all-you-can-drink|\bdarts\b|\bkaraoke\b|bar hop|\bstaff\b|front desk|reception desk|\bmeals?\b|breakfast|dinner|walking distance|for free|free of charge|\bprice\b|¥|\$\d|3\s*°?\s*c|3 degrees/i.test(text)) return false;
     if (/\b(male|female|man|woman|men|women)\b/i.test(text)) return false;
@@ -167,7 +179,8 @@ function sanensouReviewOk(
   const themes: Record<string, RegExp> = {
     "景色・夜景がよかった": /景色|夜景|眺め|眺望|\bviews?\b|night\s*views?/i,
     "貸切一軒家で気がねなく過ごせた": /貸切|一軒家|気がね|気兼ね|丸ごと|whole house|to ourselves|entire house|private house/i,
-    "岩風呂がプライベートでよかった": /岩風呂|rock bath/i,
+    "岩風呂がよかった": /岩風呂|rock bath/i,
+    "朝日が見えた": /朝日|朝陽|\bsunrise\b/i,
     "デッキでBBQを楽しめた": /デッキ|\bBBQ\b|\bdeck\b|barbecue/i,
     "花火を宿から見られた": /花火|firework/i,
     "山の上が静かで落ち着いていた": /静か|落ち着|閑静|quiet|calm|peaceful/i,
@@ -176,7 +189,7 @@ function sanensouReviewOk(
     if (themes[kw] && !themes[kw].test(text)) return false;
   }
 
-  if (!keywords.includes("岩風呂がプライベートでよかった") && /岩風呂|rock bath/i.test(text)) return false;
+  if (!keywords.includes("岩風呂がよかった") && /岩風呂|rock bath/i.test(text)) return false;
   if (!keywords.includes("デッキでBBQを楽しめた") && /デッキ|\bBBQ\b|\bdeck\b|barbecue/i.test(text)) return false;
 
   const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
@@ -417,12 +430,12 @@ export async function generateReview(
       "一軒家を丸ごと使えた",
       "気がねなく一軒家で過ごせた",
     ],
-    "岩風呂がプライベートでよかった": [
-      "プライベートな岩風呂がよかった",
-      "岩風呂を自分たちだけで使えた",
-      "岩風呂の時間がよかった",
-      "人目を気にせず岩風呂に入れた",
+    "岩風呂がよかった": [
       "岩風呂がよかった",
+      "岩風呂からの眺めがよかった",
+      "岩風呂が広くてのんびりできた",
+      "岩風呂でくつろげた",
+      "岩風呂の時間がよかった",
     ],
     "デッキでBBQを楽しめた": [
       "デッキでBBQを楽しめた",
@@ -445,6 +458,13 @@ export async function generateReview(
       "山の上の静けさがよかった",
       "静かな場所で落ち着いた",
     ],
+    "朝日が見えた": [
+      "この滞在では朝日が見えた",
+      "朝日が見えた",
+      "朝、朝日を見られた",
+      "この日の朝日が見えた",
+      "滞在中に朝日を見られた",
+    ],
   };
 
   // 英語版の設定
@@ -455,6 +475,7 @@ export async function generateReview(
       "恋人": "partner",
       "一人": "solo",
       "家族": "family",
+      "夫婦": "couple",
     };
     
     const genderEn = gender === "女性" ? "female" : "male";
@@ -509,8 +530,10 @@ export async function generateReview(
         "Mention the views and/or night views of Atami town, the sea, or the mountains. Use the word view or night view. Do not mention fireworks unless that point was selected",
       "貸切一軒家で気がねなく過ごせた":
         "Emphasize having the whole house to yourselves (one group only). Use 'whole house' or 'to ourselves'",
-      "岩風呂がプライベートでよかった":
-        "Mention the private rock bath. Use the words 'rock bath'. It is NOT a hot spring",
+      "岩風呂がよかった":
+        "Mention the rock bath. Use the words 'rock bath'. You may mention the view from the bath, how roomy it felt, or that it was relaxing. It is NOT a hot spring. Do not limit it to being private",
+      "朝日が見えた":
+        "Mention that the guest saw the sunrise on THIS stay. Use the word sunrise. Do not say sunset. Do not name a compass direction. Do not say every morning, every day, year-round, or that the sun always rises from the sea",
       "デッキでBBQを楽しめた":
         "Mention BBQ on the deck. Use 'BBQ' or 'deck'. Guests bring food; the villa does not serve meals",
       "花火を宿から見られた":
@@ -592,14 +615,15 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
 5. **Use 0-1 emoji** (no alcohol emojis)
 6. **Include the exact phrase "Private villa in Atami" once**
 7. **Cover EVERY selected point** at least once
-8. **Do NOT mention points that were not selected** (especially fireworks, rock bath, BBQ, deck)
-9. **FORBIDDEN:** onsen / hot spring, drinks, bar, all-you-can-drink, darts, karaoke, bar hopping, staff, front desk, meals served by the villa, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler"
+8. **Do NOT mention points that were not selected** (especially fireworks, sunrise, rock bath, BBQ, deck)
+9. **FORBIDDEN:** onsen / hot spring, drinks, bar, all-you-can-drink, darts, karaoke, bar hopping, staff, front desk, meals served by the villa, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler", sunset, compass directions
 10. **Fireworks:** ${keywords.includes("花火を宿から見られた") ? "Say fireworks were visible from the villa on THIS stay only. Never say they are always visible, and never claim every firework including small offshore ones can be seen." : "Do NOT mention fireworks at all."}
-11. **The rock bath is not a hot spring.** ${keywords.includes("岩風呂がプライベートでよかった") ? "You may mention the rock bath." : "Do NOT mention a rock bath."}
-12. **${companion === "一人" ? "The guest stayed alone. Write 'stayed on my own'. NEVER write 'with solo' or '一人と'." : `Mention staying with ${companionText} naturally.`}**
-13. **Do not state the guest's gender**
-14. **Do not invent hours, prices, or unverified amenities.** Wi-Fi, self check-in, parking, or the hillside may be mentioned at most once, only if natural
-15. **Activity is a villa stay, never a bar or a meal service**`
+11. **The rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath: the view from it, how roomy it felt, or that it was relaxing. Do not call it a hot spring." : "Do NOT mention a rock bath."}
+12. **Sunrise:** ${keywords.includes("朝日が見えた") ? "Say the guest saw the sunrise on THIS stay. Do not say sunset, do not name east or any direction, and do not say it happens every morning or that the sun always rises from the sea." : "Do NOT mention sunrise at all."}
+13. **${companion === "一人" ? "The guest stayed alone. Write 'stayed on my own'. NEVER write 'with solo' or '一人と'." : companion === "夫婦" ? "The guests stayed as a couple. Write 'stayed as a couple'. NEVER write 'with couple', '夫婦と', or '恋人、夫婦'." : companion === "恋人" ? "Write 'stayed with my partner'." : `Mention staying with ${companionText} naturally.`}**
+14. **Do not state the guest's gender** (no male/female/man/woman)
+15. **Do not invent hours, prices, or unverified amenities.** Wi-Fi, self check-in, parking, or the hillside may be mentioned at most once, only if natural
+16. **Activity is a villa stay, never a bar or a meal service**`
       : `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
 2. **Length: 100-130 characters** (Short but complete with a closing statement)
@@ -636,8 +660,8 @@ ${isKinmaqYokodai
 `
   : isSanensou
   ? `- Setting: lodging stay at a private rental villa in Atami (not a bar, restaurant, clinic, or hot spring)
-- Visit type: ${visitType === "地元" ? "local to the Atami area" : "traveling / sightseeing in Atami"}
-- Came with: ${companion === "一人" ? "solo — stayed alone; never write 'with solo'" : companionText}
+- Visit type: traveling / sightseeing in Atami. The form does not ask local vs travel. Never write that the guest is a local.
+- Came with: ${companion === "一人" ? "solo — stayed alone; never write 'with solo'" : companion === "夫婦" ? "a couple — write 'stayed as a couple'. NEVER write 'with couple'" : companion === "恋人" ? "a partner — write 'stayed with my partner'" : companionText}
 `
   : `- Visit type: ${visitTypeEn} (${visitTypeEn === "local" ? "You live in Okinawa" : "You're visiting Okinawa for travel"})
 - Came with: ${companionText}
@@ -800,7 +824,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
     : isSanensou
     ? {
         storeName: "山縁荘",
-        locationContext: isLocal ? "熱海周辺にいる" : "熱海へ旅行で来ている",
+        locationContext: "熱海へ旅行・観光で来ている",
         activityType: "宿泊",
         mood: "貸別荘に泊まった感想",
         forbiddenWords: ["温泉", "飲み", "飲み放題", "バー", "ハシゴ酒", "ダーツ", "カラオケ", "接客", "スタッフ", "フロント", "料理が出る", "駅ちか", "料金", "必ず花火", "3℃涼しい"],
@@ -839,18 +863,37 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
   const kinmaqDuration = kinmaqDurationJa[visitType] || "";
   const kinmaqRecommend = kinmaqRecommendJa[companion] || "";
 
-  const sanensouVisitLine = companion === "一人"
-    ? `${params.includeTime ? params.timeContext : ""}一人で泊まりました。`
-    : `${params.includeTime ? params.timeContext : ""}${companion}と泊まりに行きました。`;
+  const sanensouTime = params.includeTime ? params.timeContext : "";
+  const sanensouVisitLine =
+    companion === "一人"
+      ? `${sanensouTime}一人で泊まりました。`
+      : companion === "夫婦"
+        ? `${sanensouTime}夫婦で泊まりました。`
+        : `${sanensouTime}${companion}と泊まりに行きました。`;
+  const sanensouCompanionRule =
+    companion === "一人"
+      ? "「一人で泊まった」と書く。「一人と泊まりに行きました」「ひとりと泊まり」は禁止"
+      : companion === "夫婦"
+        ? "「夫婦で泊まりました」または「夫婦で泊まりに来ました」と書く。「夫婦と泊まりに行きました」は禁止。恋人と夫婦を並べない"
+        : companion === "恋人"
+          ? "「恋人と泊まりに行きました」と書いてよい"
+          : `「${companion}と泊まりに行きました」と書いてよい`;
+  const sanensouOpeningCompanion =
+    companion === "一人"
+      ? "一人で山縁荘に泊まった"
+      : companion === "夫婦"
+        ? "夫婦で山縁荘に泊まりました"
+        : `${companion}と山縁荘に泊まりに行った`;
   const sanensouHintLine = keywords
     .map((kw) => {
       const hint: Record<string, string> = {
         "景色・夜景がよかった": "景色か夜景か眺め",
         "貸切一軒家で気がねなく過ごせた": "貸切か一軒家か気がね",
-        "岩風呂がプライベートでよかった": "岩風呂",
+        "岩風呂がよかった": "岩風呂（眺め・広さ・くつろぎも可。温泉とは書かない）",
         "デッキでBBQを楽しめた": "デッキかBBQ（バーベキューとは書かない）",
         "花火を宿から見られた": "花火（この滞在で見えた、と書く）",
         "山の上が静かで落ち着いていた": "静かか落ち着",
+        "朝日が見えた": "朝日（この滞在で見えた、と書く。夕日・東側・毎朝・毎日・通年は書かない）",
       };
       return hint[kw] ? `${kw}→${hint[kw]}` : "";
     })
@@ -887,7 +930,7 @@ ${styleDescriptions[params.stylePattern]}
 ・店名の配置: ${storeNameInstructions[params.storeNamePosition]}
 ・助詞を省略した口語も自然に（例: ${isSanensou ? "宿よかった、また泊まりたい" : "ダーツ無料で良い、海きれい"}）
 ・読点: ${commaDescriptions[params.commaStyle]}
-・冒頭: 毎回違う書き出しで（${isKinmaqYokodai ? "同伴・地元観光の話は出さない。" : isSanensou ? "飲み屋やバーの書き出しは使わない。一人のときは「と泊まりに行きました」と書かない。" : `${companion}と${storeName}に、は使いすぎ。別の表現で`}）
+・冒頭: 毎回違う書き出しで（${isKinmaqYokodai ? "同伴・地元観光の話は出さない。" : isSanensou ? "飲み屋やバーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」と書き、「夫婦と」とは書かない。" : `${companion}と${storeName}に、は使いすぎ。別の表現で`}）
 ${isCebuOcto
   ? `・観光客として。楽しかった体験を。
 ・半日プランの効率性を強調（午後は買い物など他の予定も可能）
@@ -923,13 +966,14 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・禁止語: ${storeSpecificSettings.forbiddenWords.join("、")}`
   : isSanensou
   ? `・業態は貸別荘での宿泊。バー・飲み屋・整体・古着屋・マリンツアーとは書かない
-・${isLocal ? "熱海周辺の人として。観光地の発見口調にしすぎない。" : "熱海への旅行・観光として。"}
-・同行: ${companion === "一人" ? "「一人で泊まった」と書く。「一人と泊まりに行きました」「ひとりと泊まり」は禁止" : `「${companion}と泊まりに行った」と書いてよい`}
+・熱海への旅行・観光として。地元の滞在とは書かない。来店タイプは聞いていない
+・同行: ${sanensouCompanionRule}
 ・本文に「男性」「女性」とは書かない
 ・「熱海の貸別荘」を必ず1回入れる（言い換えて消さない）
-・選んだ良かった点はそれぞれ本文で必ず1回触れる。選んでいない岩風呂・BBQ・デッキ・花火は書かない
+・選んだ良かった点はそれぞれ本文で必ず1回触れる。選んでいない岩風呂・BBQ・デッキ・花火・朝日は書かない
 ・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた、というその人の体験だけ書く。「必ず見える」「いつも見える」「毎晩」とは書かない。海上や小さめの花火まで見えたとは断定しない" : "花火には触れない"}
-・岩風呂は温泉ではない。${keywords.includes("岩風呂がプライベートでよかった") ? "選ばれているので岩風呂と書いてよい" : "岩風呂とは書かない"}。温泉・露天風呂とは書かない
+・朝日: ${keywords.includes("朝日が見えた") ? "この滞在で朝日が見えた、というその人の体験だけ書く。夕日・東側などの方角・毎朝・毎日・通年・必ず、とは書かない。海から毎日昇るとも書かない" : "朝日・朝陽には触れない"}
+・岩風呂は温泉ではない。${keywords.includes("岩風呂がよかった") ? "選ばれているので岩風呂と書いてよい。眺め・広さ・くつろぎにも触れてよい。プライベートに限定しない" : "岩風呂とは書かない"}。温泉・露天風呂とは書かない
 ・食事は出ていない。レストラン・朝食・夕食・料理が出る、とは書かない。${keywords.includes("デッキでBBQを楽しめた") ? "BBQは選ばれているので、デッキで自分たちでBBQしたと書く（バーベキューという漢字は使わずBBQと書く。食材の提供や料金・無料とは書かない）" : "BBQやデッキとは書かない"}
 ・フロント接客もスタッフ対応も無い（セルフチェックイン）。スタッフ・フロント・接客とは書かない
 ・駅まで徒歩・駅近・駅ちかとは書かない
@@ -982,12 +1026,13 @@ ${keywords.includes("DJ・LIVEイベントが楽しめた") ? `・LIVEの日に$
 （同伴・地元観光の話は出さない。飲み屋向け書き出しも使わない。未選択の肩こり・腰痛・理学療法士・筋膜は冒頭にも出さない）`
   : isSanensou
   ? `・熱海の貸別荘に泊まった
-・${companion === "一人" ? "一人で山縁荘に泊まった" : `${companion}と山縁荘に泊まりに行った`}
+・${sanensouOpeningCompanion}
 ・${params.includeTime ? params.timeContext : "旅行で"}熱海の高台の宿へ
 ・山縁荘で一泊した
-・熱海の貸別荘に泊まった
+・熱海への旅行で山縁荘に泊まった
 ${keywords.includes("花火を宿から見られた") ? "・この日は宿から花火が見えた" : ""}
-（飲み屋・バー・整体・古着・ツアーの書き出しは使わない。一人のときは「と泊まりに行きました」と書かない。選んでいない花火・岩風呂・BBQは書かない）`
+${keywords.includes("朝日が見えた") ? "・この滞在では朝日が見えた" : ""}
+（飲み屋・バー・整体・古着・ツアーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」。選んでいない花火・岩風呂・BBQ・朝日は書かない）`
   : `・${params.includeTime ? params.timeContext : "週末に"}${companion}と飲んだ
 ・コザで${companion}と遊んだ
 ・ハシゴ酒の締めに寄った

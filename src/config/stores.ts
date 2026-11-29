@@ -595,26 +595,28 @@ export const stores: Record<string, StoreConfig> = {
           ja: [
             "景色・夜景がよかった",
             "貸切一軒家で気がねなく過ごせた",
-            "岩風呂がプライベートでよかった",
+            "岩風呂がよかった",
             "デッキでBBQを楽しめた",
             "花火を宿から見られた",
             "山の上が静かで落ち着いていた",
+            "朝日が見えた",
           ],
           en: [
             "Great views and night views",
             "Had the whole house to ourselves",
-            "Private rock bath was relaxing",
+            "Loved the rock bath",
             "Enjoyed BBQ on the deck",
             "Watched fireworks from the villa",
             "Quiet and calm up in the mountains",
+            "Watched the sunrise",
           ],
         },
       },
       companion: {
         enabled: true,
         options: {
-          ja: ["家族", "友達", "恋人", "一人"],
-          en: ["Family", "Friends", "Partner", "Solo"],
+          ja: ["家族", "友達", "恋人", "夫婦"],
+          en: ["Family", "Friends", "Partner", "Couple"],
         },
       },
       gender: {
@@ -625,10 +627,10 @@ export const stores: Record<string, StoreConfig> = {
         },
       },
       visitType: {
-        enabled: true,
+        enabled: false,
         options: {
-          ja: ["旅行・観光", "地元"],
-          en: ["Travel / sightseeing", "Local"],
+          ja: ["旅行・観光"],
+          en: ["Travel / sightseeing"],
         },
       },
       staffName: {
@@ -645,8 +647,8 @@ export const stores: Record<string, StoreConfig> = {
     },
 
     promptContext: {
-      ja: "静岡県熱海市上多賀の高台にある、海と街を一望できる貸切一軒家「山縁荘」。一日一組の貸別荘。プライベートな岩風呂、デッキでのBBQ（食材は持参）、セルフチェックイン。花火は見える場合があるだけ。温泉・食事提供・フロント接客はない。駅徒歩・料金・「必ず花火」・「3℃涼しい」の断定は書かない。",
-      en: "San en sou is a one-group private rental villa on a hill in Kamitaga, Atami, Shizuoka, with views over the sea and town, a private rock bath, and deck BBQ (guests bring food). Self check-in. Fireworks are only sometimes visible. No hot spring, no meals, no front-desk service. Do not claim walking distance to the station, prices, guaranteed fireworks, or that it is always 3 degrees cooler.",
+      ja: "静岡県熱海市上多賀の高台にある、海と街を一望できる貸切一軒家「山縁荘」。一日一組の貸別荘。岩風呂、デッキでのBBQ（食材は持参）、セルフチェックイン。花火も朝日も、その滞在で見えたときだけ書く。温泉・食事提供・フロント接客はない。駅徒歩・料金・「必ず花火」・「3℃涼しい」・方角の断定は書かない。",
+      en: "San en sou is a one-group private rental villa on a hill in Kamitaga, Atami, Shizuoka, with views over the sea and town, a rock bath, and deck BBQ (guests bring food). Self check-in. Mention fireworks or sunrise only as this stay's experience. No hot spring, no meals, no front-desk service. Do not claim walking distance to the station, prices, guaranteed fireworks, a compass direction, or that it is always 3 degrees cooler.",
     },
     singlePageLayout: true,
   },
