@@ -53,7 +53,7 @@ function score(text, c) {
   const ja = language === "ja";
   if (ja) {
     if (!text.includes("熱海の貸別荘")) fail.push("heading");
-  } else if (!text.includes("Private villa in Atami")) fail.push("heading");
+  } else if (!/private villa in atami/i.test(text)) fail.push("heading");
 
   const fireworksOn = keywords.includes("花火を宿から見られた");
   const hasFireworks = /花火|firework/i.test(text);
@@ -140,7 +140,9 @@ function staticChecks() {
   }
   if (!actions.includes('activityType: "宿泊"')) fails.push("activityType");
   if (!actions.includes("熱海の貸別荘")) fails.push("heading-ja");
-  if (!actions.includes("Private villa in Atami")) fails.push("heading-en");
+  if (!/\/private villa in atami\/i/.test(actions)) fails.push("heading-en-ci");
+  if (actions.includes('text.includes("Private villa in Atami")')) fails.push("heading-en-exact");
+  if (/exact phrase ["']Private villa in Atami["']/.test(actions)) fails.push("heading-en-forced-case");
   if (!actions.includes('const isSanensou = storeId === "sanensou"')) fails.push("isSanensou");
   const enLine = block.split("en: [")[1]?.split("],")[0] || "";
   const expectedEn = [
@@ -198,6 +200,18 @@ function scorerSelfCheck() {
       text: "Private villa in Atami. The night view was lovely.",
       c: { language: "en", keywords: [KEYWORDS[0]], companion: "友達" },
       expect: [],
+    },
+    {
+      name: "en heading lowercase",
+      text: "private villa in Atami. The night view was lovely.",
+      c: { language: "en", keywords: [KEYWORDS[0]], companion: "友達" },
+      expect: [],
+    },
+    {
+      name: "en heading missing",
+      text: "The night view was lovely.",
+      c: { language: "en", keywords: [KEYWORDS[0]], companion: "友達" },
+      expect: ["heading"],
     },
     {
       name: "couple must use 夫婦で",
@@ -332,7 +346,7 @@ function writeReport({ staticFails, scorerFails, regression, rows, pass, generat
   lines.push("");
   lines.push("## 判定関数の自己テスト（手書き短文。生成結果ではない）");
   lines.push("");
-  lines.push(scorerFails.length ? `FAIL: ${scorerFails.join(" / ")}` : "PASS: 見出し、花火の未選択、一人と泊まり、夫婦と、夫婦で、朝日の未選択、英語見出しを判定できた。生成結果ではない。");
+  lines.push(scorerFails.length ? `FAIL: ${scorerFails.join(" / ")}` : "PASS: 見出し、花火の未選択、一人と泊まり、夫婦と、夫婦で、朝日の未選択、英語見出し（大文字小文字を問わない。無い場合は不合格）を判定できた。生成結果ではない。");
   lines.push("");
   lines.push("## 既存店の diff");
   lines.push("");

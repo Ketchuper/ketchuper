@@ -143,7 +143,7 @@ function sanensouReviewOk(
   const ja = lang === "ja";
   if (ja) {
     if (!text.includes("熱海の貸別荘")) return false;
-  } else if (!text.includes("Private villa in Atami")) {
+  } else if (!/private villa in atami/i.test(text)) {
     return false;
   }
 
@@ -613,7 +613,7 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
 3. **Calm lodging-guest tone** (not tipsy, not a party)
 4. **Past tense**
 5. **Use 0-1 emoji** (no alcohol emojis)
-6. **Include the exact phrase "Private villa in Atami" once**
+6. **Include the words "private villa in Atami" once. Any capitalization is fine. Do not stick to one fixed casing**
 7. **Cover EVERY selected point** at least once
 8. **Do NOT mention points that were not selected** (especially fireworks, sunrise, rock bath, BBQ, deck)
 9. **FORBIDDEN:** onsen / hot spring, drinks, bar, all-you-can-drink, darts, karaoke, bar hopping, staff, front desk, meals served by the villa, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler", sunset, compass directions
@@ -677,7 +677,7 @@ ${strictRulesEn}
 【Good Examples】
 ${goodExamplesEn}
 
-Write ONE complete review following the rules above${isKinmaqYokodai ? " for this seitai clinic visit" : isSanensou ? " for this private villa stay in Atami. Include the exact phrase \"Private villa in Atami\"" : ` for a **${companionText} ${visitTypeEn} visit**`}. NEVER cut off mid-sentence!!!
+Write ONE complete review following the rules above${isKinmaqYokodai ? " for this seitai clinic visit" : isSanensou ? " for this private villa stay in Atami. Include the words \"private villa in Atami\" once, in whatever capitalization feels natural" : ` for a **${companionText} ${visitTypeEn} visit**`}. NEVER cut off mid-sentence!!!
 
 【SUPER IMPORTANT】
 1. Write ONLY in ENGLISH - no Japanese!
@@ -696,7 +696,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
               : isMimosaKoza
               ? `You're a shopper who visited ${storeName}, a vintage / secondhand clothing store in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Never describe it as a bar.`
               : isSanensou
-              ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include the exact phrase "Private villa in Atami". This is lodging, not a bar. Never invent a hot spring, meals, staff service, prices, or guaranteed fireworks.`
+              ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include the words "private villa in Atami" once, with natural capitalization (not one required casing). This is lodging, not a bar. Never invent a hot spring, meals, staff service, prices, or guaranteed fireworks.`
               : `You're a customer in your 20s-30s who visited ${storeName} in ${storeLocationEn}. Write a Google Maps review with a fun, friendly tone in ENGLISH ONLY.`
           },
           {
