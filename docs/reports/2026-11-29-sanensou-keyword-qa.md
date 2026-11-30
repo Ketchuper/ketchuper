@@ -32,5 +32,5 @@ PASS: 見出し、花火の未選択、一人と泊まり、夫婦と、夫婦�
 
 ## 既存店の diff
 
-actions.ts / stores.ts の削除行: 4
+actions.ts / stores.ts の削除行: 3
 既存店のキーワード行や storeId を削除した行は無い。

@@ -571,7 +571,7 @@ export const stores: Record<string, StoreConfig> = {
    * 山縁荘（San en sou）— 熱海・上多賀の貸切貸別荘
    * 方針: docs/plans/2026-11-29-sanensou-rb-workorder.md
    * placeId(ChIJ)未確認のため空。Mapsは依頼者共有URL。legacy-generator のまま。
-   * 公式ロゴは黒文字の透過PNG。画面が黒のため logoGlow で反転して読めるようにする。
+   * 公式ロゴは黒文字の透過PNG。画面は明るいセージなので反転しない。
    */
   "sanensou": {
     id: "sanensou",
@@ -584,8 +584,7 @@ export const stores: Record<string, StoreConfig> = {
     theme: {
       primaryColor: "#b35f18",
       secondaryColor: "#242424",
-      logoGlow:
-        "invert(1) drop-shadow(0 0 8px rgba(179, 95, 24, 0.28))",
+      logoGlow: "none",
     },
 
     features: {

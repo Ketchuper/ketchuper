@@ -195,6 +195,13 @@ export default function StoreReviewBooster() {
   }
 
   if (!storeConfig) {
+    if (storeId === "sanensou") {
+      return (
+        <div className="min-h-dvh flex items-center justify-center" style={{ background: "#2f463e", color: "#d8edee" }}>
+          <div className="text-xl">読み込み中...</div>
+        </div>
+      );
+    }
     return (
       <div className="min-h-dvh bg-black text-white flex items-center justify-center">
         <div className="text-center">
@@ -207,11 +214,14 @@ export default function StoreReviewBooster() {
 
   const isSinglePage = storeConfig.singlePageLayout === true;
   const isCebuocto = storeId === "cebuocto";
+  const isVilla = storeId === "sanensou";
 
   return (
     /* 下余白: base + safe-area。pb のみ変更のため max-w / grid 列数には影響しない */
     <div
-      className={`min-h-dvh text-white font-sans pt-4 px-4 ${
+      className={isVilla
+        ? "min-h-dvh font-sans px-3 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-10"
+        : `min-h-dvh text-white font-sans pt-4 px-4 ${
         isSinglePage
           ? "pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
           : "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]"
@@ -220,30 +230,46 @@ export default function StoreReviewBooster() {
           ? "bg-gradient-to-b from-slate-900 via-teal-950/30 to-slate-900 selection:bg-teal-500/50"
           : "bg-black selection:bg-cyan-500"
       }`}
+      style={isVilla ? { background: "linear-gradient(165deg, #4d6940 0%, #2f463e 46%, #243832 100%)" } : undefined}
+    >
+    <div
+      className={isVilla ? "mx-auto w-full max-w-[440px] px-5 pb-8 pt-6 sm:max-w-[520px]" : "contents"}
+      style={isVilla ? {
+        borderRadius: 44,
+        background: "linear-gradient(180deg, rgba(251,255,255,0.92) 0%, rgba(246,253,248,0.55) 120px, rgba(184,198,192,0.2) 180px), linear-gradient(180deg, #c5d4cd 0%, #a8b7b0 38%, #98a9a2 100%)",
+        boxShadow: "0 24px 60px rgba(20, 36, 31, 0.28)",
+      } : undefined}
     >
       {/* ヘッダーエリア */}
-      <header className={`text-center animate-in slide-in-from-top duration-500 ${isSinglePage ? "py-3" : "py-6"}`}>
+      <header className={isVilla ? "text-center pt-1 pb-1" : `text-center animate-in slide-in-from-top duration-500 ${isSinglePage ? "py-3" : "py-6"}`}>
         {/* 横長ロゴは max-w-full でビューポート外へはみ出さない */}
-        <div className="relative flex h-20 w-full max-w-full items-center justify-center px-1">
+        <div className={`relative flex w-full max-w-full items-center justify-center px-1 ${isVilla ? "h-16" : "h-20"}`}>
           <img 
             src={storeConfig.logoPath}
             alt={storeConfig.name} 
-            className="h-20 max-h-20 w-auto max-w-full object-contain mx-auto animate-pulse-glow"
-            style={{
+            className={isVilla
+              ? "h-14 max-h-16 w-auto max-w-full object-contain mx-auto"
+              : "h-20 max-h-20 w-auto max-w-full object-contain mx-auto animate-pulse-glow"}
+            style={isVilla ? { filter: "none", animation: "none" } : {
               filter: storeConfig.theme.logoGlow,
               animation: 'pulse-glow 2s ease-in-out infinite'
             }}
           />
         </div>
+        {isVilla && <div className="mx-auto mt-1 h-1.5 w-1.5 rounded-full" style={{ background: "#a8d551" }} aria-hidden />}
         
         {/* 言語切り替え */}
-        <div className={`flex justify-center gap-2 ${isSinglePage ? "mt-2" : "mt-4"}`}>
+        <div className={isVilla ? "mt-4 flex justify-center gap-2" : `flex justify-center gap-2 ${isSinglePage ? "mt-2" : "mt-4"}`}>
           <button
             onClick={() => setLanguage("ja")}
-            className={`rounded-lg font-bold transition-all ${
+            className={isVilla
+              ? "rounded-full px-4 py-2 text-sm font-medium"
+              : `rounded-lg font-bold transition-all ${
               language === "ja" ? "text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"
             } ${isSinglePage ? "px-4 py-1.5 text-sm" : "px-6 py-2"}`}
-            style={language === "ja" ? {
+            style={isVilla
+              ? { background: language === "ja" ? "#002627" : "#b1c0b9", color: language === "ja" ? "#d8edee" : "#66716d" }
+              : language === "ja" ? {
               background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})`
             } : undefined}
           >
@@ -251,10 +277,14 @@ export default function StoreReviewBooster() {
           </button>
           <button
             onClick={() => setLanguage("en")}
-            className={`rounded-lg font-bold transition-all ${
+            className={isVilla
+              ? "rounded-full px-4 py-2 text-sm font-medium"
+              : `rounded-lg font-bold transition-all ${
               language === "en" ? "text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"
             } ${isSinglePage ? "px-4 py-1.5 text-sm" : "px-6 py-2"}`}
-            style={language === "en" ? {
+            style={isVilla
+              ? { background: language === "en" ? "#002627" : "#b1c0b9", color: language === "en" ? "#d8edee" : "#66716d" }
+              : language === "en" ? {
               background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})`
             } : undefined}
           >
@@ -263,6 +293,26 @@ export default function StoreReviewBooster() {
         </div>
       </header>
 
+      {isVilla && (
+      <style jsx global>{`
+        .villa-chip {
+          background: #b1c0b9 !important;
+          color: #66716d !important;
+        }
+        .villa-chip[data-state="on"] {
+          background: #002627 !important;
+          color: #d8edee !important;
+        }
+        .villa-cta,
+        .villa-cta:disabled {
+          background: #002627 !important;
+          color: #d8edee !important;
+          box-shadow: none !important;
+          opacity: 1 !important;
+        }
+      `}</style>
+      )}
+      {!isVilla && (
       <style jsx>{`
         @keyframes pulse-glow {
           0%, 100% {
@@ -275,10 +325,11 @@ export default function StoreReviewBooster() {
           }
         }
       `}</style>
+      )}
 
       {/* 単一ページ構成。院フォーム(kinmaq)は 評価→性別→良かったこと→期間→おすすめ */}
       {isSinglePage ? (
-      <main className="max-w-2xl mx-auto w-full px-0 sm:px-2 space-y-6 mt-4">
+      <main className={isVilla ? "w-full space-y-7 mt-6" : "max-w-2xl mx-auto w-full px-0 sm:px-2 space-y-6 mt-4"}>
             {(() => {
               const labels = storeConfig.sectionLabels;
               const L = {
@@ -290,19 +341,24 @@ export default function StoreReviewBooster() {
                 staffName: labels?.staffName?.[language] ?? (language === "ja" ? "推しスタッフ（いれば）" : "Favorite staff (if any)"),
               };
               const clinicOrder = storeId === "kinmaq-yokodai";
-              const toggleClass =
-                "w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl" +
-                (storeId === "sanensou" ? " !h-auto !whitespace-normal leading-snug" : "");
+              const sectionTitle = isVilla
+                ? "text-[1.35rem] font-medium leading-tight tracking-tight text-[#f7ffff]"
+                : "text-sm font-bold text-gray-300 uppercase tracking-wide";
+              const toggleClass = isVilla
+                ? "villa-chip w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center !h-auto !whitespace-normal leading-snug !rounded-full !border-0 !shadow-none px-3.5 py-2.5 text-[15px] font-medium"
+                : "w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center bg-white/5 border border-white/10 data-[state=on]:border-teal-400/50 data-[state=on]:bg-teal-500/20 data-[state=on]:text-teal-200 text-gray-400 hover:text-white transition-all px-3 py-2.5 text-sm font-bold rounded-xl";
 
               const ratingSection = storeConfig.features.rating.enabled && (
                 <section key="rating" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.rating}</h2>
+                  <h2 className={sectionTitle}>{L.rating}</h2>
                   <div className="flex gap-1 flex-wrap">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
                         onClick={() => setRating(star)}
-                        className={`p-2 rounded-lg transition-all ${
+                        className={isVilla
+                          ? `p-1.5 ${rating >= star ? "text-[#002627]" : "text-[#d3dcd8]"}`
+                          : `p-2 rounded-lg transition-all ${
                           rating >= star ? "text-amber-400 scale-105" : "text-gray-500 hover:text-amber-200"
                         }`}
                       >
@@ -315,7 +371,7 @@ export default function StoreReviewBooster() {
 
               const genderSection = storeConfig.features.gender.enabled && (
                 <section key="gender" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.gender}</h2>
+                  <h2 className={sectionTitle}>{L.gender}</h2>
                   <div className="grid grid-cols-2 gap-3 w-full">
                     <ToggleGroup type="single" value={gender} onValueChange={(value) => value && setGender(value)} className="contents">
                       {storeConfig.features.gender.options[language].map((option, index) => (
@@ -330,7 +386,7 @@ export default function StoreReviewBooster() {
 
               const visitTypeSection = storeConfig.features.visitType.enabled && (
                 <section key="visitType" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.visitType}</h2>
+                  <h2 className={sectionTitle}>{L.visitType}</h2>
                   <div className="grid grid-cols-2 gap-3 w-full">
                     <ToggleGroup type="single" value={visitType} onValueChange={(value) => value && setVisitType(value)} className="contents">
                       {storeConfig.features.visitType.options[language].map((option, index) => (
@@ -345,8 +401,8 @@ export default function StoreReviewBooster() {
 
               const keywordsSection = storeConfig.features.keywords.enabled && (
                 <section key="keywords" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.keywords}</h2>
-                  <p className="text-xs text-gray-400">
+                  <h2 className={sectionTitle}>{L.keywords}</h2>
+                  <p className={isVilla ? "text-sm text-[#66716d]" : "text-xs text-gray-400"}>
                     {language === "ja" ? "当てはまるものをいくつでも選べます（複数選択OK）" : "Select all that apply (multiple OK)"}
                   </p>
                   <div className="grid grid-cols-2 gap-3 w-full">
@@ -363,7 +419,7 @@ export default function StoreReviewBooster() {
 
               const companionSection = storeConfig.features.companion.enabled && (
                 <section key="companion" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.companion}</h2>
+                  <h2 className={sectionTitle}>{L.companion}</h2>
                   <div className="grid grid-cols-2 gap-3 w-full">
                     <ToggleGroup type="single" value={companion} onValueChange={(value) => value && setCompanion(value)} className="contents">
                       {storeConfig.features.companion.options[language].map((option, index) => (
@@ -378,7 +434,7 @@ export default function StoreReviewBooster() {
 
               const staffSection = storeConfig.features.staffName.enabled && (
                 <section key="staff" className="space-y-2">
-                  <h2 className="text-sm font-bold text-gray-300 uppercase tracking-wide">{L.staffName}</h2>
+                  <h2 className={sectionTitle}>{L.staffName}</h2>
                   <input
                     value={staff}
                     onChange={(e) => setStaff(e.target.value)}
@@ -396,37 +452,57 @@ export default function StoreReviewBooster() {
         <Button 
           onClick={handleGenerate} 
           disabled={loading || (storeConfig.features.keywords.enabled && keywords.length === 0)}
-          className="w-full py-8 text-xl font-black rounded-2xl mt-6 transition-all active:scale-95 disabled:opacity-50 text-white shadow-lg"
-          style={{
+          className={isVilla
+            ? "villa-cta w-full mt-1 h-14 rounded-full text-base font-medium shadow-none"
+            : "w-full py-8 text-xl font-black rounded-2xl mt-6 transition-all active:scale-95 disabled:opacity-50 text-white shadow-lg"}
+          style={isVilla
+            ? { background: "#002627", color: "#d8edee", boxShadow: "none" }
+            : {
             background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})`,
             boxShadow: `0 0 20px ${storeConfig.theme.primaryColor}80`
           }}
         >
-          {loading ? <Loader2 className="animate-spin mr-2 h-6 w-6" /> : <Sparkles className="mr-2 h-6 w-6" />}
+          {loading ? <Loader2 className="animate-spin mr-2 h-6 w-6" /> : isVilla ? null : <Sparkles className="mr-2 h-6 w-6" />}
           {language === "ja" ? "口コミを自動作成 🪄" : "Generate Review 🪄"}
         </Button>
 
         {review && (
-          <Card id="review-result" className={`p-4 space-y-3 mt-6 animate-in fade-in zoom-in duration-300 shadow-xl ${
+          <Card id="review-result" className={isVilla
+            ? "!bg-[#f6fcf8] !text-[#052424] !border-0 !shadow-none rounded-[28px] !p-5 space-y-3 mt-2"
+            : `p-4 space-y-3 mt-6 animate-in fade-in zoom-in duration-300 shadow-xl ${
             isCebuocto ? "bg-white/5 border-teal-500/30" : "bg-gray-900/90 border-cyan-500/50"
           }`}>
             <Textarea 
               value={review} 
               onChange={(e) => setReview(e.target.value)}
-              className={`bg-black/30 border text-white min-h-[100px] text-sm leading-relaxed p-3 rounded-xl outline-none focus:ring-2 ${isCebuocto ? "border-teal-500/20 focus:ring-teal-500" : "border-gray-700 focus:ring-cyan-500"}`}
+              className={isVilla
+                ? "!bg-[#f6fcf8] !text-[#052424] !border-[#d3dcd8] min-h-[100px] text-sm leading-relaxed p-3 !rounded-2xl shadow-none focus-visible:!ring-0"
+                : `bg-black/30 border text-white min-h-[100px] text-sm leading-relaxed p-3 rounded-xl outline-none focus:ring-2 ${isCebuocto ? "border-teal-500/20 focus:ring-teal-500" : "border-gray-700 focus:ring-cyan-500"}`}
             />
-            <div className={`rounded-xl p-2.5 text-xs ${isCebuocto ? "bg-teal-500/10 border border-teal-500/30 text-gray-300" : "bg-cyan-500/10 border border-cyan-500/30 text-gray-300"}`}>
+            <div className={isVilla
+              ? "rounded-full px-4 py-2.5 text-sm text-[#66716d]"
+              : `rounded-xl p-2.5 text-xs ${isCebuocto ? "bg-teal-500/10 border border-teal-500/30 text-gray-300" : "bg-cyan-500/10 border border-cyan-500/30 text-gray-300"}`}
+              style={isVilla ? { background: "#d3dcd8" } : undefined}
+            >
               {language === "ja" ? "①コピー → ②Googleマップで投稿 → ③ペースト" : "①Copy → ②Open Google Maps → ③Paste"}
             </div>
             <div className="grid grid-cols-1 gap-3">
               <Button
                 onClick={handleCopy}
-                className={`w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-green-600 text-white" : "text-white"}`}
-                style={copied ? undefined : { background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})` }}
+                className={isVilla
+                  ? "w-full h-12 rounded-full text-base font-medium shadow-none"
+                  : `w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-green-600 text-white" : "text-white"}`}
+                style={isVilla
+                  ? { background: copied ? "#a8d551" : "#002627", color: copied ? "#052424" : "#d8edee", boxShadow: "none" }
+                  : copied ? undefined : { background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})` }}
               >
                 {copied ? <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "✅ コピー完了" : "✅ Copied"}</> : <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "① コピー 📋" : "① Copy 📋"}</>}
               </Button>
-              <Button onClick={handleOpenGoogleMaps} disabled={!copied} className={`w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-white text-slate-800 hover:bg-gray-100" : "bg-gray-700 text-gray-400 cursor-not-allowed"}`}>
+              <Button onClick={handleOpenGoogleMaps} disabled={!copied} className={isVilla
+                ? "w-full h-12 rounded-full text-base font-medium shadow-none disabled:opacity-40"
+                : `w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-white text-slate-800 hover:bg-gray-100" : "bg-gray-700 text-gray-400 cursor-not-allowed"}`}
+                style={isVilla ? { background: copied ? "#f6fcf8" : "#b1c0b9", color: "#052424", boxShadow: "none" } : undefined}
+              >
                 <ExternalLink className="mr-2 h-5 w-5" /> {language === "ja" ? "② Googleマップで投稿 🚀" : "② Post on Google Maps 🚀"}
               </Button>
             </div>
@@ -669,6 +745,7 @@ export default function StoreReviewBooster() {
         )}
       </main>
       )}
+    </div>
     </div>
   );
 }
