@@ -64,8 +64,8 @@ export function sanensouJaPolicyLines(rating: number, concern: string, keywords:
     "・Wi-Fi、駐車場、星空、自然、静けさ、高台、食事、スタッフ、チェックインは、上の入力に無ければ書かない。",
     "・客が入力していない賛辞・不満・「また泊まりたい」「また訪れたい」「また来る」「おすすめ」は足さない。",
     "・「少し」「ちょっと」は客の原文にあるときだけ。",
-    "・「その点を除けば」「全体的には良い」「気になる点は特にありません」は書かない。",
-    rating <= 2 && keywords.length === 0 ? "・星が低い。満足・魅力・快適・素晴らしい・良い体験・良かった、は書かない。短くてよい。" : "",
+    "・「その点を除けば」「全体的には」「とはいえ」「気になった点は特にありません」は書かない。",
+    rating <= 2 ? "・星が1か2なら、楽しむ・良い・よかった・印象に残る・思い出・満足は、選んだ良かった点に含まれる語以外は書かない。" : "",
     c
       ? `・気になった点は次の原文の意味を残す。やわらげて「少し気になった程度」にしない。褒め言葉で打ち消さない。\n${c}`
       : "・気になった点は空。不満を創作しない。",
@@ -201,22 +201,30 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
     if (re.test(text) && !guestMentioned(blob, re)) issues.push(code);
   }
 
-  if (/また訪れ|また泊|また来|また行|リピート/.test(text) && !guestMentioned(blob, /また訪れ|また泊|また来|また行|リピート/)) {
-    issues.push("revisit");
-  }
-  if (/come back|coming back|visit again|highly recommend/i.test(text) && !guestMentioned(blob, /come back|coming back|visit again|highly recommend/i)) {
-    issues.push("revisit");
-  }
+  const revisitJa = /また訪れ|また泊|また来|また行|またこの場所|また[^。\n]{0,24}したい|リピート/;
+  if (revisitJa.test(text) && !guestMentioned(blob, revisitJa)) issues.push("revisit");
+  const revisitEn = /come back|coming back|visit again|highly recommend|want to (?:come|go|stay) again/i;
+  if (revisitEn.test(text) && !guestMentioned(blob, revisitEn)) issues.push("revisit");
 
-  const cancelTerms = ["その点を除けば", "それを除けば", "全体的には良い", "全体的に満足", "全体的に良い", "気になる点は特にありません", "気になる点は特にない"];
+  const cancelTerms = [
+    "その点を除けば", "それを除けば", "とはいえ", "とは言え", "全体的には", "全体的に",
+    "気になる点は特にありません", "気になる点は特にない", "気になった点は特にありません", "気になった点は特にない",
+  ];
   for (const term of cancelTerms) {
     if (absent(text, blob, term)) issues.push(`cancel:${term}`);
   }
 
   if (rating >= 1 && rating <= 2) {
-    const praise = ["満足", "魅力", "快適", "素晴", "最高", "素敵", "良い体験", "よい体験", "良かった", "よかった", "助か"];
+    const praise = [
+      "満足", "魅力", "快適", "素晴", "最高", "素敵", "良い", "よい", "良かった", "よかった", "助か",
+      "楽し", "印象に残", "印象的", "思い出",
+    ];
     for (const term of praise) {
       if (absent(text, blob, term)) issues.push(`praise:${term}`);
+    }
+    const praiseEn = ["enjoy", "great", "wonderful", "memorable", "lovely", "nice", "pleasant", "overall"];
+    for (const term of praiseEn) {
+      if (new RegExp(term, "i").test(text) && !guestMentioned(blob, new RegExp(term, "i"))) issues.push(`praise:${term}`);
     }
   }
 
@@ -241,6 +249,43 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
  * sanensou 専用。選ばれた良かった点があるときだけ、その項目を必須にする。
  * 気になった点に含まれる語は「未選択の創作」として落とさない。
  */
+function companionStayJa(companion: string): string {
+  if (companion === "一人") return "一人で泊まりました";
+  if (companion === "夫婦" || companion === "家族") return `${companion}で泊まりました`;
+  if (companion === "恋人" || companion === "友達") return `${companion}と泊まりました`;
+  return companion ? `${companion}と泊まりました` : "泊まりました";
+}
+
+function companionStayEn(companion: string): string {
+  if (companion === "一人") return "Stayed on my own";
+  if (companion === "夫婦") return "Stayed as a couple";
+  if (companion === "家族") return "Stayed with family";
+  if (companion === "恋人") return "Stayed with my partner";
+  if (companion === "友達") return "Stayed with friends";
+  return "Stayed";
+}
+
+/** 入力だけを並べた下書き。モデルが条件を外したときの最終手段。 */
+export function sanensouFallbackDraft(input: {
+  lang: "ja" | "en";
+  keywords: string[];
+  companion: string;
+  concern?: string;
+}): string {
+  const keywords = input.keywords || [];
+  const concern = (input.concern || "").trim().replace(/。+$/, "");
+  if (input.lang === "en") {
+    const bits = [`Private villa in Atami. ${companionStayEn(input.companion)}.`];
+    if (keywords.length) bits.push(keywords.join(". ") + ".");
+    if (concern) bits.push(concern.endsWith(".") ? concern : `${concern}.`);
+    return bits.join(" ");
+  }
+  const bits = [`熱海の貸別荘、山縁荘に${companionStayJa(input.companion)}。`];
+  if (keywords.length) bits.push(`${keywords.join("。")}。`);
+  if (concern) bits.push(`${concern}。`);
+  return bits.join("");
+}
+
 export function sanensouReviewOk(
   text: string,
   lang: "ja" | "en",

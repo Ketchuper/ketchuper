@@ -399,8 +399,20 @@ const BAD_POLICY_FIXTURES = [
     text: "熱海の貸別荘に家族と泊まりました。静かな環境が魅力的でした。Wi-Fiの接続も良好で、快適に過ごすことができました。また、駐車場が完備されている点も助かりました。全体的に満足な滞在でしたが、気になる点は特にありませんでした。",
   },
   {
+    id: "star1-empty",
+    text: "熱海の貸別荘に家族と泊まりました。家族と一緒に過ごす時間を楽しみましたが、気になった点は特にありませんでした。山縁荘での滞在は印象に残りました。",
+  },
+  {
     id: "star1-concern",
     text: "熱海の貸別荘に泊まりました。施設は静かで落ち着いた雰囲気があり、周りの自然も素晴らしかった。ただ、岩風呂がぬるかったのが少し残念だった。その点を除けば全体的には良い体験だった。また訪れたいと思える場所だった。",
+  },
+  {
+    id: "star1-concern",
+    text: "熱海の貸別荘に泊まりました。岩風呂がぬるかったのが気になった。全体的には、熱海の貸別荘での滞在は良い思い出になった。",
+  },
+  {
+    id: "star3-both",
+    text: "熱海の貸別荘に夫婦で泊まりました。景色がよかったです。夜が少し騒がしかった。全体的には楽しめました。良い体験ができました。",
   },
   {
     id: "star5-positives",
@@ -417,11 +429,15 @@ function fixturePolicyFails() {
       fails.push("fixture-star1-empty-should-fail");
     }
     if (fixture.id === "star1-concern" && issues.includes("unselected:岩風呂")) fails.push("fixture-concern-rock-bath-rejected");
-    if (fixture.id === "star1-concern" && !issues.includes("revisit") && !issues.some((i) => i.startsWith("softened:"))) {
+    if (fixture.id === "star1-concern" && !issues.some((i) => i === "revisit" || i.startsWith("softened:") || i.startsWith("cancel:") || i.startsWith("praise:"))) {
       fails.push("fixture-star1-concern-should-fail");
     }
-    if (fixture.id === "star5-positives" && !issues.includes("extra:starry-sky") && !issues.includes("revisit")) {
+    if (fixture.id === "star5-positives" && !issues.includes("extra:starry-sky") && !issues.includes("revisit") && !issues.includes("extra:quiet")) {
       fails.push("fixture-star5-should-fail");
+    }
+    if (fixture.id === "star3-both" && !issues.includes("cancel:全体的には")) fails.push("fixture-star3-wrapup");
+    if (fixture.id === "star1-empty" && fixture.text.includes("楽しみました") && !issues.some((i) => i === "praise:楽し" || i.startsWith("praise:印象"))) {
+      fails.push("fixture-star1-enjoy-should-fail");
     }
     if (!issues.length) fails.push(`fixture-${fixture.id}-unexpected-pass`);
   }

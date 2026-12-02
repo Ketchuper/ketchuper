@@ -2,7 +2,7 @@
 
 import OpenAI from "openai";
 import { generateRandomParams, ReviewGenerationParams } from "@/lib/reviewParams";
-import { guestMentioned, sanensouEnPolicyLines, sanensouJaPolicyLines, sanensouReviewOk } from "@/lib/sanensouPolicy";
+import { guestMentioned, sanensouEnPolicyLines, sanensouFallbackDraft, sanensouJaPolicyLines, sanensouReviewOk } from "@/lib/sanensouPolicy";
 
 // 環境変数からAPIキーを安全に読み込む
 const apiKey = process.env.OPENAI_API_KEY;
@@ -149,6 +149,14 @@ export async function generateReview(
   const isMimosaKoza = storeId === "mimosa-koza";
   const isKinmaqYokodai = storeId === "kinmaq-yokodai";
   const isSanensou = storeId === "sanensou";
+  if (isSanensou && rating <= 2 && keywords.length === 0 && !concern.trim()) {
+    return sanensouFallbackDraft({
+      lang: language === "en" ? "en" : "ja",
+      keywords,
+      companion,
+      concern,
+    });
+  }
   const storeName = isCebuOcto
     ? "CEBUOCTO"
     : isBarReplica
@@ -669,6 +677,9 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
           completion = await requestEn();
           reviewText = completion.choices[0]?.message?.content || reviewText;
         }
+        if (!sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating)) {
+          reviewText = sanensouFallbackDraft({ lang: "en", keywords, companion, concern });
+        }
       }
       
       if (!reviewText) {
@@ -1053,6 +1064,9 @@ ${isSanensou
       for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion, concern, rating); a++) {
         completion = await requestJa();
         reviewText = completion.choices[0]?.message?.content || reviewText;
+      }
+      if (!sanensouReviewOk(reviewText, "ja", keywords, companion, concern, rating)) {
+        reviewText = sanensouFallbackDraft({ lang: "ja", keywords, companion, concern });
       }
     }
     

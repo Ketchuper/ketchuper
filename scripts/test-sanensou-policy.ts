@@ -9,6 +9,7 @@ import {
   sanensouCanDraft,
   sanensouDraftIssues,
   sanensouEnPolicyLines,
+  sanensouFallbackDraft,
   sanensouJaPolicyLines,
   sanensouReviewOk,
 } from "../src/lib/sanensouPolicy";
@@ -103,6 +104,49 @@ check("star5 view is still present", !issues3.some((i) => i.startsWith("missing:
 check("star5 flags starry sky", issues3.includes("extra:starry-sky"));
 check("star5 flags nature", issues3.includes("extra:nature"));
 check("star5 flags revisit", issues3.includes("revisit"));
+
+const enjoyed = "熱海の貸別荘に家族と泊まりました。家族と一緒に過ごす時間を楽しみましたが、気になった点は特にありませんでした。山縁荘での滞在は印象に残りました。";
+const enjoyedIssues = sanensouDraftIssues({ text: enjoyed, lang: "ja", keywords: [], companion: "家族", concern: "", rating: 1 });
+check("star1 楽しみました fails", enjoyedIssues.some((i) => i === "praise:楽し"));
+check("star1 印象に残る fails", enjoyedIssues.some((i) => i.startsWith("praise:印象")));
+check("star1 気になった点は特にありません fails", enjoyedIssues.some((i) => i.startsWith("cancel:気になった点は特に")));
+
+const memory = "熱海の貸別荘に泊まりました。岩風呂がぬるかったのが気になった。全体的には、熱海の貸別荘での滞在は良い思い出になった。";
+const memoryIssues = sanensouDraftIssues({ text: memory, lang: "ja", keywords: [], companion: "家族", concern: "岩風呂がぬるかった", rating: 1 });
+check("cancellation does not reject the concern's rock bath", !memoryIssues.includes("unselected:岩風呂"));
+check("全体的には fails at star 1", memoryIssues.includes("cancel:全体的には"));
+check("良い思い出 fails at star 1", memoryIssues.includes("praise:良い") && memoryIssues.includes("praise:思い出"));
+
+const wrap3 = "熱海の貸別荘に夫婦で泊まりました。景色がよかったです。夜が少し騒がしかった。全体的には楽しめました。良い体験ができました。";
+const wrap3Issues = sanensouDraftIssues({
+  text: wrap3,
+  lang: "ja",
+  keywords: ["景色・夜景がよかった"],
+  companion: "夫婦",
+  concern: "夜が少し騒がしかった",
+  rating: 3,
+});
+check("全体的には after a concern fails at star 3", wrap3Issues.includes("cancel:全体的には"));
+
+const relax = "熱海の貸別荘に友達と泊まりました。景色がよかったです。静かな環境で、またこの場所でリラックスしたい。";
+const relaxIssues = sanensouDraftIssues({
+  text: relax,
+  lang: "ja",
+  keywords: ["景色・夜景がよかった"],
+  companion: "友達",
+  concern: "",
+  rating: 5,
+});
+check("またこの場所で…したい is a revisit", relaxIssues.includes("revisit"));
+check("quiet without that keyword fails", relaxIssues.includes("extra:quiet"));
+
+const factual = sanensouFallbackDraft({ lang: "ja", keywords: [], companion: "家族", concern: "" });
+check("empty low-star fallback is factual", factual === "熱海の貸別荘、山縁荘に家族で泊まりました。");
+check("factual fallback passes the checker", sanensouReviewOk(factual, "ja", [], "家族", "", 1));
+const concernFallback = sanensouFallbackDraft({ lang: "ja", keywords: [], companion: "家族", concern: "岩風呂がぬるかった" });
+check("concern fallback passes", sanensouReviewOk(concernFallback, "ja", [], "家族", "岩風呂がぬるかった", 1));
+const viewFallback = sanensouFallbackDraft({ lang: "ja", keywords: ["景色・夜景がよかった"], companion: "友達", concern: "" });
+check("view fallback passes", sanensouReviewOk(viewFallback, "ja", ["景色・夜景がよかった"], "友達", "", 5));
 
 const kept = "熱海の貸別荘に家族と泊まりました。岩風呂がぬるかった。";
 check(
