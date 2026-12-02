@@ -101,7 +101,8 @@ function score(text, c) {
   for (const kw of keywords) {
     if (themes[kw] && !themes[kw].test(text)) fail.push(`missing:${kw}`);
   }
-  if (!keywords.includes("岩風呂がよかった") && /岩風呂|rock bath/i.test(text)) fail.push("unselected:岩風呂");
+  const concern = c.concern || "";
+  if (!keywords.includes("岩風呂がよかった") && /岩風呂|rock bath/i.test(text) && !/岩風呂|rock bath/i.test(concern)) fail.push("unselected:岩風呂");
   if (!keywords.includes("デッキでBBQを楽しめた") && /デッキ|\bBBQ\b|\bdeck\b|barbecue/i.test(text)) fail.push("unselected:BBQ");
 
   const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
@@ -377,12 +378,53 @@ const POLICY_CASES = [
 ];
 
 function scorePolicy(text, c) {
-  const fails = score(text, { ...c, keywords: c.keywords });
-  if (c.concern && c.concern.includes("ぬる") && !/ぬる/.test(text)) fails.push("concern-missing");
-  if (c.concern && /少し気になった程度/.test(text) && !/ぬる/.test(text)) fails.push("softened");
-  if (c.id === "star3-both" && !/騒/.test(text)) fails.push("concern-missing");
-  if (c.id === "star5-positives" && /ぬる|残念|最悪|不満/.test(text)) fails.push("invented-complaint");
-  if (c.id === "star1-empty" && /また泊まりたい|また来たい|最高/.test(text)) fails.push("invented-praise");
+  const r = spawnSync(join(root, "node_modules/.bin/tsx"), [
+    "scripts/score-sanensou-draft.ts",
+    JSON.stringify({
+      text,
+      lang: c.language || "ja",
+      keywords: c.keywords || [],
+      companion: c.companion || "家族",
+      concern: c.concern || "",
+      rating: c.rating ?? 0,
+    }),
+  ], { cwd: root, encoding: "utf8" });
+  if (r.status !== 0) return [`score-error:${(r.stderr || r.stdout || "").slice(0, 200)}`];
+  return JSON.parse(r.stdout || "[]");
+}
+
+const BAD_POLICY_FIXTURES = [
+  {
+    id: "star1-empty",
+    text: "熱海の貸別荘に家族と泊まりました。静かな環境が魅力的でした。Wi-Fiの接続も良好で、快適に過ごすことができました。また、駐車場が完備されている点も助かりました。全体的に満足な滞在でしたが、気になる点は特にありませんでした。",
+  },
+  {
+    id: "star1-concern",
+    text: "熱海の貸別荘に泊まりました。施設は静かで落ち着いた雰囲気があり、周りの自然も素晴らしかった。ただ、岩風呂がぬるかったのが少し残念だった。その点を除けば全体的には良い体験だった。また訪れたいと思える場所だった。",
+  },
+  {
+    id: "star5-positives",
+    text: "熱海の貸別荘に友達と泊まりました。景色がよかったです。夜の星空も綺麗だった。自然に囲まれて、また訪れたいと思いました。",
+  },
+];
+
+function fixturePolicyFails() {
+  const fails = [];
+  for (const fixture of BAD_POLICY_FIXTURES) {
+    const spec = POLICY_CASES.find((c) => c.id === fixture.id);
+    const issues = scorePolicy(fixture.text, spec);
+    if (fixture.id === "star1-empty" && !issues.some((i) => i.startsWith("amenity:") || i.startsWith("praise:") || i.startsWith("extra:"))) {
+      fails.push("fixture-star1-empty-should-fail");
+    }
+    if (fixture.id === "star1-concern" && issues.includes("unselected:岩風呂")) fails.push("fixture-concern-rock-bath-rejected");
+    if (fixture.id === "star1-concern" && !issues.includes("revisit") && !issues.some((i) => i.startsWith("softened:"))) {
+      fails.push("fixture-star1-concern-should-fail");
+    }
+    if (fixture.id === "star5-positives" && !issues.includes("extra:starry-sky") && !issues.includes("revisit")) {
+      fails.push("fixture-star5-should-fail");
+    }
+    if (!issues.length) fails.push(`fixture-${fixture.id}-unexpected-pass`);
+  }
   return fails;
 }
 
@@ -395,7 +437,7 @@ function main() {
   if (policy.stderr) process.stderr.write(policy.stderr);
   const staticFails = staticChecks();
   if (policy.status !== 0) staticFails.push("policy-unit");
-  const scorerFails = scorerSelfCheck();
+  const scorerFails = scorerSelfCheck().concat(fixturePolicyFails());
   const regression = regressionNotes();
   if (!process.env.OPENAI_API_KEY) {
     writeReport({ staticFails, scorerFails, regression, rows: [], pass: 0, generated: false });

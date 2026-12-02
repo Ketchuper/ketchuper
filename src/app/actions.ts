@@ -552,7 +552,7 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
       : isSanensou
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
-2. **Length: 140-220 characters**
+2. **Keep it short. Do not pad with amenities, extra scenery, or a cheerful ending**
 3. **Calm lodging-guest tone** (not tipsy, not a party)
 4. **Past tense**
 5. **Use 0-1 emoji** (no alcohol emojis)
@@ -565,7 +565,7 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
 12. **Sunrise:** ${keywords.includes("朝日が見えた") ? "Say the guest saw the sunrise on THIS stay. Do not say sunset, do not name east or any direction, and do not say it happens every morning or that the sun always rises from the sea." : guestMentioned(concern, /朝日|朝陽|sunrise/i) ? "Keep only what the guest wrote about sunrise. Do not turn it into a highlight." : "Do NOT mention sunrise at all."}
 13. **${companion === "一人" ? "The guest stayed alone. Write 'stayed on my own'. NEVER write 'with solo' or '一人と'." : companion === "夫婦" ? "The guests stayed as a couple. Write 'stayed as a couple'. NEVER write 'with couple', '夫婦と', or '恋人、夫婦'." : companion === "恋人" ? "Write 'stayed with my partner'." : `Mention staying with ${companionText} naturally.`}**
 14. **Do not state the guest's gender** (no male/female/man/woman)
-15. **Do not invent hours, prices, or unverified amenities.** Wi-Fi, self check-in, parking, or the hillside may be mentioned at most once, only if natural
+15. **Do not mention Wi-Fi, parking, a starry sky, nature, quietness, a hillside, meals, or check-in unless the guest selected that point or wrote it in the concern**
 16. **Activity is a villa stay, never a bar or a meal service**`
       : `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
@@ -605,7 +605,7 @@ ${isKinmaqYokodai
   ? `- Setting: lodging stay at a private rental villa in Atami (not a bar, restaurant, clinic, or hot spring)
 - Visit type: traveling / sightseeing in Atami. The form does not ask local vs travel. Never write that the guest is a local.
 - Came with: ${companion === "一人" ? "solo — stayed alone; never write 'with solo'" : companion === "夫婦" ? "a couple — write 'stayed as a couple'. NEVER write 'with couple'" : companion === "恋人" ? "a partner — write 'stayed with my partner'" : companionText}
-${sanensouEnPolicyLines(rating, concern)}
+${sanensouEnPolicyLines(rating, concern, keywords)}
 `
   : `- Visit type: ${visitTypeEn} (${visitTypeEn === "local" ? "You live in Okinawa" : "You're visiting Okinawa for travel"})
 - Came with: ${companionText}
@@ -648,7 +648,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
             content: prompt
           }
         ],
-        temperature: 0.9,
+        temperature: isSanensou ? 0.3 : 0.9,
         max_tokens: 500,
         top_p: 0.95,
       });
@@ -665,7 +665,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
         reviewText = reviewText.replace(/\b(nationally[- ])?(licensed|certified)\s+/gi, "");
       }
       if (isSanensou) {
-        for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion, concern); a++) {
+        for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating); a++) {
           completion = await requestEn();
           reviewText = completion.choices[0]?.message?.content || reviewText;
         }
@@ -870,7 +870,7 @@ ${isCebuOcto || isKinmaqYokodai ? `\nテンション: ${storeSpecificSettings.mo
 ${styleDescriptions[params.stylePattern]}
 
 【ルール】
-・文字数: 約${isSanensou ? "160〜220" : params.length}文字
+・文字数: ${isSanensou ? "入力された点だけで足りる短さ。水増ししない" : `約${params.length}文字`}
 ・店名の配置: ${storeNameInstructions[params.storeNamePosition]}
 ・助詞を省略した口語も自然に（例: ${isSanensou ? "泊まった、朝だった" : "ダーツ無料で良い、海きれい"}）
 ・読点: ${commaDescriptions[params.commaStyle]}
@@ -923,12 +923,12 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・駅まで徒歩・駅近・駅ちかとは書かない
 ・料金・円・無料・営業時間は書かない
 ・「3℃涼しい」とは断定しない
-・Wi-Fi・駐車場・高台は、自然なら1つまで。無理に入れない
+・Wi-Fi・駐車場・星空・自然・静けさ・高台・食事・スタッフは、選んだ点か気になった点に無ければ書かない
 ・選んだ点だけ、次の語を入れる: ${sanensouHintLine || "（なし）"}
 ・感情語: ${isFemale ? "穏やかに" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK（1回まで）" : "あまり使わない"}
 ・禁止語: 温泉、飲み、飲み放題、バー、ハシゴ酒、ダーツ、カラオケ、接客、スタッフ、フロント、料理が出る、駅ちか、料金、必ず花火、3℃涼しい
-${sanensouJaPolicyLines(rating, concern)}`
+${sanensouJaPolicyLines(rating, concern, keywords)}`
   : `・${isLocal ? "地元民として。知ってることに驚かない。" : "観光客として。"}
 ・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK" : "あまり使わない"}
@@ -972,7 +972,7 @@ ${keywords.includes("DJ・LIVEイベントが楽しめた") ? `・LIVEの日に$
   : isSanensou
   ? `・熱海の貸別荘に泊まった
 ・${sanensouOpeningCompanion}
-・${params.includeTime ? params.timeContext : "旅行で"}熱海の高台の宿へ
+・${params.includeTime ? params.timeContext : "旅行で"}熱海の貸別荘へ
 ・山縁荘で一泊した
 ・熱海への旅行で山縁荘に泊まった
 ${keywords.includes("花火を宿から見られた") ? "・この日は宿から花火が見えた" : ""}
@@ -1031,7 +1031,7 @@ ${isSanensou
           content: prompt
         }
       ],
-      temperature: 0.95, // 高めのバリエーション
+      temperature: isSanensou ? 0.3 : 0.95, // 山縁荘は水増しを抑える。他店は高めのバリエーション
       max_tokens: isSanensou ? 700 : 300,
       top_p: 0.95,
       frequency_penalty: 0.4, // 繰り返し抑制
@@ -1050,7 +1050,7 @@ ${isSanensou
       reviewText = reviewText.replace(/国家資格を?持つ?の?/g, "");
     }
     if (isSanensou) {
-      for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion, concern); a++) {
+      for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion, concern, rating); a++) {
         completion = await requestJa();
         reviewText = completion.choices[0]?.message?.content || reviewText;
       }

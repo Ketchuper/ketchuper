@@ -7,6 +7,7 @@ import {
   concernWasSoftened,
   directContactVisible,
   sanensouCanDraft,
+  sanensouDraftIssues,
   sanensouEnPolicyLines,
   sanensouJaPolicyLines,
   sanensouReviewOk,
@@ -82,6 +83,33 @@ const femaleLowDefault = generateRandomParams("女性", 1, false);
 check("sanensou tension follows a 1-star rating", femaleLow.tension === 1);
 check("other stores still floor female tension at 3", femaleLowDefault.tension >= 3);
 
+const case1 = "熱海の貸別荘に家族と泊まりました。静かな環境が魅力的でした。Wi-Fiの接続も良好で、快適に過ごすことができました。また、駐車場が完備されている点も助かりました。全体的に満足な滞在でしたが、気になる点は特にありませんでした。";
+const issues1 = sanensouDraftIssues({ text: case1, lang: "ja", keywords: [], companion: "家族", concern: "", rating: 1 });
+check("today's star1 empty draft fails", sanensouReviewOk(case1, "ja", [], "家族", "", 1) === false);
+check("star1 empty flags wifi", issues1.includes("amenity:wifi"));
+check("star1 empty flags parking", issues1.includes("amenity:parking"));
+check("star1 empty flags praise", issues1.some((i) => i.startsWith("praise:")));
+
+const case2 = "熱海の貸別荘に泊まりました。施設は静かで落ち着いた雰囲気があり、周りの自然も素晴らしかった。ただ、岩風呂がぬるかったのが少し残念だった。その点を除けば全体的には良い体験だった。また訪れたいと思える場所だった。";
+const issues2 = sanensouDraftIssues({ text: case2, lang: "ja", keywords: [], companion: "家族", concern: "岩風呂がぬるかった", rating: 1 });
+check("concern rock bath is not unselected", !issues2.includes("unselected:岩風呂"));
+check("star1 concern flags revisit", issues2.includes("revisit"));
+check("star1 concern flags softening", issues2.includes("softened:少し"));
+check("star1 concern flags invented praise", issues2.some((i) => i.startsWith("praise:") || i.startsWith("extra:") || i.startsWith("cancel:")));
+
+const case3 = "熱海の貸別荘に友達と泊まりました。景色がよかったです。夜の星空も綺麗だった。自然に囲まれて、また訪れたいと思いました。";
+const issues3 = sanensouDraftIssues({ text: case3, lang: "ja", keywords: ["景色・夜景がよかった"], companion: "友達", concern: "", rating: 5 });
+check("star5 view is still present", !issues3.some((i) => i.startsWith("missing:景色")));
+check("star5 flags starry sky", issues3.includes("extra:starry-sky"));
+check("star5 flags nature", issues3.includes("extra:nature"));
+check("star5 flags revisit", issues3.includes("revisit"));
+
+const kept = "熱海の貸別荘に家族と泊まりました。岩風呂がぬるかった。";
+check(
+  "short star1 concern draft passes",
+  sanensouReviewOk(kept, "ja", [], "家族", "岩風呂がぬるかった", 1)
+);
+
 const page = readFileSync(join(root, "src/app/[storeId]/page.tsx"), "utf8");
 const stores = readFileSync(join(root, "src/config/stores.ts"), "utf8");
 const actions = readFileSync(join(root, "src/app/actions.ts"), "utf8");
@@ -95,7 +123,7 @@ check("villa google is not gated on copy", page.includes("disabled={isVilla ? fa
 check("other stores still require keywords before generate", page.includes("storeConfig.features.keywords.enabled && keywords.length === 0"));
 check("actions still has the other-store rating line", actions.includes("星5なのでポジティブに（大袈裟すぎない）"));
 check("actions still has the other-store complaint line", actions.includes("小さな不満を入れても良い"));
-check("sanensou policy helper is what the prompt uses", actions.includes("sanensouJaPolicyLines(rating, concern)"));
+check("sanensou policy helper is what the prompt uses", actions.includes("sanensouJaPolicyLines(rating, concern, keywords)"));
 
 if (failed) {
   console.error(`${failed} failed`);
