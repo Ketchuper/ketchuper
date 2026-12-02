@@ -83,6 +83,12 @@ export interface StoreConfig {
 
   // 1ページ構成（入力〜生成を1画面に収める）
   singlePageLayout?: boolean;
+
+  /** お店への直接連絡。URLが空、または enabled が false のあいだはボタンを出さない。 */
+  directContact?: {
+    enabled: boolean;
+    lineUrl: string;
+  };
 }
 
 // 店舗設定データベース
@@ -641,8 +647,13 @@ export const stores: Record<string, StoreConfig> = {
       },
       rating: {
         enabled: true,
-        default: 5,
+        default: 0,
       },
+    },
+
+    directContact: {
+      enabled: false,
+      lineUrl: "",
     },
 
     promptContext: {

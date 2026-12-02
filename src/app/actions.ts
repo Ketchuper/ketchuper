@@ -2,6 +2,7 @@
 
 import OpenAI from "openai";
 import { generateRandomParams, ReviewGenerationParams } from "@/lib/reviewParams";
+import { guestMentioned, sanensouEnPolicyLines, sanensouJaPolicyLines, sanensouReviewOk } from "@/lib/sanensouPolicy";
 
 // 環境変数からAPIキーを安全に読み込む
 const apiKey = process.env.OPENAI_API_KEY;
@@ -129,74 +130,6 @@ function kinmaqReviewOk(
   return true;
 }
 
-/**
- * sanensou 専用: 見出し・選択キーワード・禁止語・花火条件・途中切れを検査する。
- * 業態は宿泊。一人のときは「一人と泊まり」にしない。
- */
-function sanensouReviewOk(
-  text: string,
-  lang: "ja" | "en",
-  keywords: string[],
-  companion: string
-): boolean {
-  if (!text) return false;
-  const ja = lang === "ja";
-  if (ja) {
-    if (!text.includes("熱海の貸別荘")) return false;
-  } else if (!/private villa in atami/i.test(text)) {
-    return false;
-  }
-
-  const fireworksOn = keywords.includes("花火を宿から見られた");
-  const hasFireworks = /花火|firework/i.test(text);
-  if (fireworksOn) {
-    if (!hasFireworks) return false;
-    if (/必ず花火|いつも花火|毎晩|毎回花火|花火が必ず|always visible|every night|fireworks are always/i.test(text)) return false;
-  } else if (hasFireworks) {
-    return false;
-  }
-
-  if (/温泉|露天|飲み放題|飲み|ダーツ|カラオケ|ハシゴ酒|接客|スタッフ|フロント|料理|食事|朝食|夕食|レストラン|駅ちか|駅近|徒歩|料金|無料|円|¥|3℃|３℃|3度|サウナ|送迎|プール|整体|古着|居酒屋|バー/.test(text)) return false;
-  if (/男性|女性/.test(text)) return false;
-  if (companion === "一人" && /一人と|ひとりと|with solo/i.test(text)) return false;
-  if (companion === "夫婦" && /夫婦と|with (a )?couple/i.test(text)) return false;
-  if (/恋人、夫婦|夫婦、恋人/.test(text)) return false;
-  if (/夕日|夕陽|sunset|東側/i.test(text)) return false;
-
-  const sunriseOn = keywords.includes("朝日が見えた");
-  const hasSunrise = /朝日|朝陽|\bsunrise\b/i.test(text);
-  if (sunriseOn) {
-    if (!hasSunrise) return false;
-    if (/毎朝|毎日|通年|必ず朝|every morning|every day|year-round|always rises/i.test(text)) return false;
-  } else if (hasSunrise) {
-    return false;
-  }
-  if (!ja) {
-    if (/\bonsen\b|hot spring|\bbar\b|all-you-can-drink|\bdarts\b|\bkaraoke\b|bar hop|\bstaff\b|front desk|reception desk|\bmeals?\b|breakfast|dinner|walking distance|for free|free of charge|\bprice\b|¥|\$\d|3\s*°?\s*c|3 degrees/i.test(text)) return false;
-    if (/\b(male|female|man|woman|men|women)\b/i.test(text)) return false;
-  }
-
-  const themes: Record<string, RegExp> = {
-    "景色・夜景がよかった": /景色|夜景|眺め|眺望|\bviews?\b|night\s*views?/i,
-    "貸切一軒家で気がねなく過ごせた": /貸切|一軒家|気がね|気兼ね|丸ごと|whole house|to ourselves|entire house|private house/i,
-    "岩風呂がよかった": /岩風呂|rock bath/i,
-    "朝日が見えた": /朝日|朝陽|\bsunrise\b/i,
-    "デッキでBBQを楽しめた": /デッキ|\bBBQ\b|\bdeck\b|barbecue/i,
-    "花火を宿から見られた": /花火|firework/i,
-    "山の上が静かで落ち着いていた": /静か|落ち着|閑静|quiet|calm|peaceful/i,
-  };
-  for (const kw of keywords) {
-    if (themes[kw] && !themes[kw].test(text)) return false;
-  }
-
-  if (!keywords.includes("岩風呂がよかった") && /岩風呂|rock bath/i.test(text)) return false;
-  if (!keywords.includes("デッキでBBQを楽しめた") && /デッキ|\bBBQ\b|\bdeck\b|barbecue/i.test(text)) return false;
-
-  const tail = text.trim().replace(/[\s\p{Extended_Pictographic}\uFE0F]+$/gu, "");
-  if (!/[。！？.!?」』）)]$/.test(tail)) return false;
-  return true;
-}
-
 export async function generateReview(
   keywords: string[], 
   staffName: string, 
@@ -206,7 +139,8 @@ export async function generateReview(
   visitType: string = "地元",
   language: string = "ja",
   clientId: string = "default", // クライアント側から送られる一意のID
-  storeId: string = "barvel-koza" // 店舗ID（デフォルトはBARVEL）
+  storeId: string = "barvel-koza", // 店舗ID（デフォルトはBARVEL）
+  concern: string = ""
 ) {
   // 店舗によって文脈を変更
   const isCebuOcto = storeId === "cebuocto";
@@ -258,7 +192,16 @@ export async function generateReview(
   // 推しスタッフ欄が人名でない場合（例: みんな素敵！）はスタッフ名として使わない
   const effectiveStaffName = isLikelyStaffName(staffName) ? staffName.trim() : "";
   const hasStaff = Boolean(effectiveStaffName);
-  const params = generateRandomParams(gender, rating, hasStaff);
+  const params = generateRandomParams(
+    gender,
+    rating,
+    hasStaff,
+    isSanensou ? { matchTensionToRating: true } : undefined
+  );
+  if (isSanensou) {
+    if (rating <= 3) params.emojiCount = 0;
+    else if (rating === 4) params.emojiCount = Math.min(params.emojiCount, 1);
+  }
 
   console.log(`🎲 Generated params:`, params);
 
@@ -614,12 +557,12 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
 4. **Past tense**
 5. **Use 0-1 emoji** (no alcohol emojis)
 6. **Include the words "private villa in Atami" once. Any capitalization is fine. Do not stick to one fixed casing**
-7. **Cover EVERY selected point** at least once
-8. **Do NOT mention points that were not selected** (especially fireworks, sunrise, rock bath, BBQ, deck)
+7. **${keywords.length ? "Cover EVERY selected point at least once. If none were selected, do not invent positives." : "No positive points were selected. Do not invent positives or a cheerful ending."}**
+8. **Do NOT mention fireworks, sunrise, rock bath, or BBQ unless that point was selected or the guest wrote it in their concern**
 9. **FORBIDDEN:** onsen / hot spring, drinks, bar, all-you-can-drink, darts, karaoke, bar hopping, staff, front desk, meals served by the villa, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler", sunset, compass directions
-10. **Fireworks:** ${keywords.includes("花火を宿から見られた") ? "Say fireworks were visible from the villa on THIS stay only. Never say they are always visible, and never claim every firework including small offshore ones can be seen." : "Do NOT mention fireworks at all."}
-11. **The rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath: the view from it, how roomy it felt, or that it was relaxing. Do not call it a hot spring." : "Do NOT mention a rock bath."}
-12. **Sunrise:** ${keywords.includes("朝日が見えた") ? "Say the guest saw the sunrise on THIS stay. Do not say sunset, do not name east or any direction, and do not say it happens every morning or that the sun always rises from the sea." : "Do NOT mention sunrise at all."}
+10. **Fireworks:** ${keywords.includes("花火を宿から見られた") ? "Say fireworks were visible from the villa on THIS stay only. Never say they are always visible, and never claim every firework including small offshore ones can be seen." : guestMentioned(concern, /花火|firework/i) ? "Keep only what the guest wrote about fireworks. Do not turn it into a highlight, and never say they are always visible." : "Do NOT mention fireworks at all."}
+11. **The rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath: the view from it, how roomy it felt, or that it was relaxing. Do not call it a hot spring." : guestMentioned(concern, /岩風呂|rock bath/i) ? "The guest mentioned the rock bath as a concern. Keep that complaint. Do not praise it and do not call it a hot spring." : "Do NOT mention a rock bath."}
+12. **Sunrise:** ${keywords.includes("朝日が見えた") ? "Say the guest saw the sunrise on THIS stay. Do not say sunset, do not name east or any direction, and do not say it happens every morning or that the sun always rises from the sea." : guestMentioned(concern, /朝日|朝陽|sunrise/i) ? "Keep only what the guest wrote about sunrise. Do not turn it into a highlight." : "Do NOT mention sunrise at all."}
 13. **${companion === "一人" ? "The guest stayed alone. Write 'stayed on my own'. NEVER write 'with solo' or '一人と'." : companion === "夫婦" ? "The guests stayed as a couple. Write 'stayed as a couple'. NEVER write 'with couple', '夫婦と', or '恋人、夫婦'." : companion === "恋人" ? "Write 'stayed with my partner'." : `Mention staying with ${companionText} naturally.`}**
 14. **Do not state the guest's gender** (no male/female/man/woman)
 15. **Do not invent hours, prices, or unverified amenities.** Wi-Fi, self check-in, parking, or the hillside may be mentioned at most once, only if natural
@@ -643,7 +586,7 @@ ${hasStaff ? `8. **Mention ${staffMentionEn} like a fan** ("${staffMentionEn} wa
       : isMimosaKoza
       ? `${companionText === "friends" && keywords.includes("店内の音楽と空気感が良かった") ? `"Dropped by ${storeName} with friends in Koza — music was on point and the vintage racks are 🔥 Staff vibe matched the whole aesthetic ✨ Already wanna go back!"` : ""}`
       : isSanensou
-      ? `"Private villa in Atami. Stayed at San en sou for a night. Would come back."`
+      ? `"Private villa in Atami. Stayed at San en sou for one night."`
       : `${companionText === "friends" && keywords.includes("ダーツ・ビリヤード無料") ? `"Went with friends after hitting other bars in Koza - darts and pool are FREE!? Stayed till morning 😂 ${hasStaff ? staffMentionEn + " made it even better!" : "Staff was awesome!"} Best value ever 🎯 Definitely coming back!"` : ""}
 ${companionText === "solo" && keywords.includes("スタッフ最高") ? `"Stopped by solo after work and ${hasStaff ? staffMentionEn : "the staff"} kept me entertained all night! Never felt alone 🍺 Free entry/exit system is clutch for bar hopping. See you again soon! ✨"` : ""}`;
 
@@ -662,6 +605,7 @@ ${isKinmaqYokodai
   ? `- Setting: lodging stay at a private rental villa in Atami (not a bar, restaurant, clinic, or hot spring)
 - Visit type: traveling / sightseeing in Atami. The form does not ask local vs travel. Never write that the guest is a local.
 - Came with: ${companion === "一人" ? "solo — stayed alone; never write 'with solo'" : companion === "夫婦" ? "a couple — write 'stayed as a couple'. NEVER write 'with couple'" : companion === "恋人" ? "a partner — write 'stayed with my partner'" : companionText}
+${sanensouEnPolicyLines(rating, concern)}
 `
   : `- Visit type: ${visitTypeEn} (${visitTypeEn === "local" ? "You live in Okinawa" : "You're visiting Okinawa for travel"})
 - Came with: ${companionText}
@@ -681,7 +625,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
 
 【SUPER IMPORTANT】
 1. Write ONLY in ENGLISH - no Japanese!
-2. End with a complete sentence! Use closings like "Coming back!", "Highly recommend!", "See you soon!" etc.`;
+2. ${isSanensou ? "End with a complete sentence. Do not add a cheerful closing the guest did not write." : "End with a complete sentence! Use closings like \"Coming back!\", \"Highly recommend!\", \"See you soon!\" etc."}`;
 
     try {
       console.log(`🚀 OpenAI実行開始 (EN)`, { keywords, staffName, rating, companion, gender, visitType });
@@ -696,7 +640,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
               : isMimosaKoza
               ? `You're a shopper who visited ${storeName}, a vintage / secondhand clothing store in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Never describe it as a bar.`
               : isSanensou
-              ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include the words "private villa in Atami" once, with natural capitalization (not one required casing). This is lodging, not a bar. Never invent a hot spring, meals, staff service, prices, or guaranteed fireworks.`
+              ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include the words "private villa in Atami" once, with natural capitalization (not one required casing). This is lodging, not a bar. Never invent a hot spring, meals, staff service, prices, or guaranteed fireworks. Do not invent praise or complaints the guest did not write.`
               : `You're a customer in your 20s-30s who visited ${storeName} in ${storeLocationEn}. Write a Google Maps review with a fun, friendly tone in ENGLISH ONLY.`
           },
           {
@@ -721,7 +665,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
         reviewText = reviewText.replace(/\b(nationally[- ])?(licensed|certified)\s+/gi, "");
       }
       if (isSanensou) {
-        for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion); a++) {
+        for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion, concern); a++) {
           completion = await requestEn();
           reviewText = completion.choices[0]?.message?.content || reviewText;
         }
@@ -928,7 +872,7 @@ ${styleDescriptions[params.stylePattern]}
 【ルール】
 ・文字数: 約${isSanensou ? "160〜220" : params.length}文字
 ・店名の配置: ${storeNameInstructions[params.storeNamePosition]}
-・助詞を省略した口語も自然に（例: ${isSanensou ? "宿よかった、また泊まりたい" : "ダーツ無料で良い、海きれい"}）
+・助詞を省略した口語も自然に（例: ${isSanensou ? "泊まった、朝だった" : "ダーツ無料で良い、海きれい"}）
 ・読点: ${commaDescriptions[params.commaStyle]}
 ・冒頭: 毎回違う書き出しで（${isKinmaqYokodai ? "同伴・地元観光の話は出さない。" : isSanensou ? "飲み屋やバーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」と書き、「夫婦と」とは書かない。" : `${companion}と${storeName}に、は使いすぎ。別の表現で`}）
 ${isCebuOcto
@@ -969,11 +913,11 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・熱海への旅行・観光として。地元の滞在とは書かない。来店タイプは聞いていない
 ・同行: ${sanensouCompanionRule}
 ・本文に「男性」「女性」とは書かない
-・「熱海の貸別荘」を必ず1回入れる（言い換えて消さない）
-・選んだ良かった点はそれぞれ本文で必ず1回触れる。選んでいない岩風呂・BBQ・デッキ・花火・朝日は書かない
-・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた、というその人の体験だけ書く。「必ず見える」「いつも見える」「毎晩」とは書かない。海上や小さめの花火まで見えたとは断定しない" : "花火には触れない"}
-・朝日: ${keywords.includes("朝日が見えた") ? "この滞在で朝日が見えた、というその人の体験だけ書く。夕日・東側などの方角・毎朝・毎日・通年・必ず、とは書かない。海から毎日昇るとも書かない" : "朝日・朝陽には触れない"}
-・岩風呂は温泉ではない。${keywords.includes("岩風呂がよかった") ? "選ばれているので岩風呂と書いてよい。眺め・広さ・くつろぎにも触れてよい。プライベートに限定しない" : "岩風呂とは書かない"}。温泉・露天風呂とは書かない
+・「熱海の貸別荘」を必ず1回入れる（言い換えて消さない。場所の呼び名であり、褒める文ではない）
+・${keywords.length ? "選んだ良かった点はそれぞれ本文で必ず1回触れる。" : "良かった点は選ばれていない。良かったことや再訪の誘いは足さない。"}選んでいない岩風呂・BBQ・デッキ・花火・朝日は、気になった点に無ければ書かない
+・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた、というその人の体験だけ書く。「必ず見える」「いつも見える」「毎晩」とは書かない。海上や小さめの花火まで見えたとは断定しない" : guestMentioned(concern, /花火/) ? "気になった点にある花火の話だけ残す。おすすめにはしない。「必ず」「毎晩」とは書かない" : "花火には触れない"}
+・朝日: ${keywords.includes("朝日が見えた") ? "この滞在で朝日が見えた、というその人の体験だけ書く。夕日・東側などの方角・毎朝・毎日・通年・必ず、とは書かない。海から毎日昇るとも書かない" : guestMentioned(concern, /朝日|朝陽/) ? "気になった点にある朝日の話だけ残す。おすすめにはしない" : "朝日・朝陽には触れない"}
+・岩風呂は温泉ではない。${keywords.includes("岩風呂がよかった") ? "選ばれているので岩風呂と書いてよい。眺め・広さ・くつろぎにも触れてよい。プライベートに限定しない" : guestMentioned(concern, /岩風呂/) ? "気になった点に岩風呂とある。その不満の意味を残す。褒めない" : "岩風呂とは書かない"}。温泉・露天風呂とは書かない
 ・食事は出ていない。レストラン・朝食・夕食・料理が出る、とは書かない。${keywords.includes("デッキでBBQを楽しめた") ? "BBQは選ばれているので、デッキで自分たちでBBQしたと書く（バーベキューという漢字は使わずBBQと書く。食材の提供や料金・無料とは書かない）" : "BBQやデッキとは書かない"}
 ・フロント接客もスタッフ対応も無い（セルフチェックイン）。スタッフ・フロント・接客とは書かない
 ・駅まで徒歩・駅近・駅ちかとは書かない
@@ -983,7 +927,8 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・選んだ点だけ、次の語を入れる: ${sanensouHintLine || "（なし）"}
 ・感情語: ${isFemale ? "穏やかに" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK（1回まで）" : "あまり使わない"}
-・禁止語: 温泉、飲み、飲み放題、バー、ハシゴ酒、ダーツ、カラオケ、接客、スタッフ、フロント、料理が出る、駅ちか、料金、必ず花火、3℃涼しい`
+・禁止語: 温泉、飲み、飲み放題、バー、ハシゴ酒、ダーツ、カラオケ、接客、スタッフ、フロント、料理が出る、駅ちか、料金、必ず花火、3℃涼しい
+${sanensouJaPolicyLines(rating, concern)}`
   : `・${isLocal ? "地元民として。知ってることに驚かない。" : "観光客として。"}
 ・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK" : "あまり使わない"}
@@ -1042,18 +987,22 @@ ${keywords.includes("朝日が見えた") ? "・この滞在では朝日が見�
 ・地元の飲み屋を探して
 （「${companion}に誘われて行った」は使うなら1回だけ。他を優先）`}
 
-【締めのバリエーション】
-毎回違う締めで。例: 一文で終わる、また来たい、おすすめ、感想だけ、一言（良かった）など。型にハマらない。他店との優劣比較はしない。
+${isSanensou
+  ? `【締め】\n入力にない「また来たい」「おすすめ」「良かった」で締めない。文は最後まで書く。`
+  : `【締めのバリエーション】\n毎回違う締めで。例: 一文で終わる、また来たい、おすすめ、感想だけ、一言（良かった）など。型にハマらない。他店との優劣比較はしない。`}
 
 【禁止】
 ・同じ冒頭パターンを繰り返さない
 ・矛盾しない
 ・推しスタッフ欄に人名でない文言（例: みんな素敵、覚えてない）が入っている場合は、その文字列を文中で人名として使わず「スタッフ」とだけ表記すること
-・${rating === 5 ? "星5なのでポジティブに（大袈裟すぎない）" : `星${rating}なので適度な評価に`}
-${rating < 5 ? "・小さな不満を入れても良い" : ""}
+${isSanensou
+  ? ""
+  : `・${rating === 5 ? "星5なのでポジティブに（大袈裟すぎない）" : `星${rating}なので適度な評価に`}
+${rating < 5 ? "・小さな不満を入れても良い" : ""}`}
 
-【NGワード（使いすぎ注意・別表現で）】
-最高、素敵、また行く、楽しい時間、過ごした、ゆっくり、印象的 → 使うなら1回まで。ゆっくり→落ち着いて/のんびり、印象的→覚えてる/良かった、など言い換え可。
+${isSanensou
+  ? `【入力にない言葉】\n客が書いていない賛辞や不満は足さない。`
+  : `【NGワード（使いすぎ注意・別表現で）】\n最高、素敵、また行く、楽しい時間、過ごした、ゆっくり、印象的 → 使うなら1回まで。ゆっくり→落ち着いて/のんびり、印象的→覚えてる/良かった、など言い換え可。`}
 
 自然で毎回違う構成の口コミを書いてください。`;
 
@@ -1074,7 +1023,7 @@ ${rating < 5 ? "・小さな不満を入れても良い" : ""}
         {
           role: "system",
           content: isSanensou
-            ? `あなたは熱海の貸別荘「山縁荘」に泊まった客です。Googleマップの短い口コミを日本語だけで書きます。必ず「熱海の貸別荘」を入れ、文は最後まで書きます。業態は宿泊です。バー・飲み・温泉・スタッフ接客・料金・必ず見える花火は書きません。`
+            ? `あなたは熱海の貸別荘「山縁荘」に泊まった客です。Googleマップの短い口コミを日本語だけで書きます。必ず「熱海の貸別荘」を入れ、文は最後まで書きます。業態は宿泊です。バー・飲み・温泉・スタッフ接客・料金・必ず見える花火は書きません。客が書いていない賛辞や不満は足しません。気になった点はやわらげません。`
             : `あなたは普通の人間です。Googleマップに短い口コミを書いています。決まった型や構造はありません。自分らしく、自由に書いてください。`
         },
         {
@@ -1101,7 +1050,7 @@ ${rating < 5 ? "・小さな不満を入れても良い" : ""}
       reviewText = reviewText.replace(/国家資格を?持つ?の?/g, "");
     }
     if (isSanensou) {
-      for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion); a++) {
+      for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion, concern); a++) {
         completion = await requestJa();
         reviewText = completion.choices[0]?.message?.content || reviewText;
       }

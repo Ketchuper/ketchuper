@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import { getStoreConfig, StoreConfig } from "@/config/stores";
 import { generateReview } from "../actions";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Loader2, Copy, ExternalLink, Sparkles, Star } from "lucide-react";
+import { buildDirectContactMessage, buildDirectContactUrl, directContactVisible } from "@/lib/sanensouPolicy";
 
 // クライアントIDを生成・保持（店舗ごと）
 function getClientId(storeId: string): string {
@@ -35,7 +36,9 @@ export default function StoreReviewBooster() {
   
   const [storeConfig, setStoreConfig] = useState<StoreConfig | null>(null);
   const [language, setLanguage] = useState<"ja" | "en">("ja");
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(storeId === "sanensou" ? 0 : 5);
+  const [concern, setConcern] = useState("");
+  const loadedStore = useRef<string | null>(null);
   const [keywords, setKeywords] = useState<string[]>([]);
   const [staff, setStaff] = useState("");
   const [companion, setCompanion] = useState("");
@@ -57,7 +60,17 @@ export default function StoreReviewBooster() {
     }
     
     setStoreConfig(config);
-    setRating(config.features.rating.default);
+    if (storeId === "sanensou") {
+      if (loadedStore.current !== storeId) {
+        loadedStore.current = storeId;
+        setRating(0);
+        setConcern("");
+        setKeywords([]);
+        setReview("");
+      }
+    } else {
+      setRating(config.features.rating.default);
+    }
     
     // デフォルト値を設定（kinmaq-yokodai のみ Toggle の value に合わせ ja キー固定。他店は従来どおり）
     const useJaKeys = storeId === "kinmaq-yokodai";
@@ -101,7 +114,8 @@ export default function StoreReviewBooster() {
         visitType,
         language,
         clientId,
-        storeId  // 店舗IDを渡す
+        storeId,
+        storeId === "sanensou" ? concern : ""
       );
       setReview(text);
       
@@ -180,6 +194,18 @@ export default function StoreReviewBooster() {
     if (storeConfig) {
       window.open(storeConfig.googleMapsUrl, "_blank");
     }
+  };
+
+  const handleDirectContact = () => {
+    if (!storeConfig?.directContact || !directContactVisible(storeConfig.directContact)) return;
+    const message = buildDirectContactMessage({
+      rating,
+      concern,
+      keywords,
+      draft: review,
+    });
+    const url = buildDirectContactUrl(storeConfig.directContact.lineUrl, message);
+    if (url) window.open(url, "_blank");
   };
 
   if (notFound) {
@@ -355,7 +381,15 @@ export default function StoreReviewBooster() {
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
-                        onClick={() => setRating(star)}
+                        type="button"
+                        aria-label={String(star)}
+                        onClick={() => {
+                          if (isVilla && star !== rating) {
+                            setReview("");
+                            setCopied(false);
+                          }
+                          setRating(star);
+                        }}
                         className={isVilla
                           ? `p-1.5 ${rating >= star ? "text-[#002627]" : "text-[#d3dcd8]"}`
                           : `p-2 rounded-lg transition-all ${
@@ -363,6 +397,7 @@ export default function StoreReviewBooster() {
                         }`}
                       >
                         <Star className="h-7 w-7" fill={rating >= star ? "currentColor" : "none"} />
+                        {isVilla && <span className="mt-0.5 block text-[11px] leading-none">{star}</span>}
                       </button>
                     ))}
                   </div>
@@ -396,6 +431,21 @@ export default function StoreReviewBooster() {
                       ))}
                     </ToggleGroup>
                   </div>
+                </section>
+              );
+
+              const concernSection = isVilla && (
+                <section key="concern" className="space-y-2">
+                  <h2 className={sectionTitle}>
+                    {language === "ja" ? "気になった点（任意）" : "Anything that could be better (optional)"}
+                  </h2>
+                  <textarea
+                    value={concern}
+                    onChange={(e) => setConcern(e.target.value)}
+                    rows={3}
+                    className="w-full rounded-2xl border-0 bg-[#f6fcf8] px-4 py-3 text-sm text-[#052424] outline-none placeholder:text-[#66716d]"
+                    placeholder={language === "ja" ? "あればどうぞ" : "Optional"}
+                  />
                 </section>
               );
 
@@ -444,14 +494,16 @@ export default function StoreReviewBooster() {
                 </section>
               );
 
-              return clinicOrder
+              return isVilla
+                ? [ratingSection, genderSection, concernSection, keywordsSection, companionSection]
+                : clinicOrder
                 ? [ratingSection, genderSection, keywordsSection, visitTypeSection, companionSection, staffSection]
                 : [ratingSection, genderSection, visitTypeSection, keywordsSection, companionSection, staffSection];
             })()}
 
         <Button 
           onClick={handleGenerate} 
-          disabled={loading || (storeConfig.features.keywords.enabled && keywords.length === 0)}
+          disabled={loading || (isVilla ? rating < 1 : (storeConfig.features.keywords.enabled && keywords.length === 0))}
           className={isVilla
             ? "villa-cta w-full mt-1 h-14 rounded-full text-base font-medium shadow-none"
             : "w-full py-8 text-xl font-black rounded-2xl mt-6 transition-all active:scale-95 disabled:opacity-50 text-white shadow-lg"}
@@ -463,8 +515,33 @@ export default function StoreReviewBooster() {
           }}
         >
           {loading ? <Loader2 className="animate-spin mr-2 h-6 w-6" /> : isVilla ? null : <Sparkles className="mr-2 h-6 w-6" />}
-          {language === "ja" ? "口コミを自動作成 🪄" : "Generate Review 🪄"}
+          {isVilla
+            ? (language === "ja" ? "下書きを作る" : "Make a draft")
+            : (language === "ja" ? "口コミを自動作成 🪄" : "Generate Review 🪄")}
         </Button>
+
+        {isVilla && (
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={handleOpenGoogleMaps}
+              className="h-12 w-full rounded-full text-base font-medium"
+              style={{ background: "#f6fcf8", color: "#052424" }}
+            >
+              {language === "ja" ? "とばしてGoogleで書く" : "Skip and write on Google"}
+            </button>
+            {directContactVisible(storeConfig.directContact) && (
+              <button
+                type="button"
+                onClick={handleDirectContact}
+                className="h-12 w-full rounded-full text-base font-medium"
+                style={{ background: "#d3dcd8", color: "#052424" }}
+              >
+                {language === "ja" ? "お店に直接伝える" : "Tell the place directly"}
+              </button>
+            )}
+          </div>
+        )}
 
         {review && (
           <Card id="review-result" className={isVilla
@@ -484,7 +561,9 @@ export default function StoreReviewBooster() {
               : `rounded-xl p-2.5 text-xs ${isCebuocto ? "bg-teal-500/10 border border-teal-500/30 text-gray-300" : "bg-cyan-500/10 border border-cyan-500/30 text-gray-300"}`}
               style={isVilla ? { background: "#d3dcd8" } : undefined}
             >
-              {language === "ja" ? "①コピー → ②Googleマップで投稿 → ③ペースト" : "①Copy → ②Open Google Maps → ③Paste"}
+              {isVilla
+                ? (language === "ja" ? "下書きは直せます。コピーは任意です。" : "You can edit the draft. Copying is optional.")
+                : (language === "ja" ? "①コピー → ②Googleマップで投稿 → ③ペースト" : "①Copy → ②Open Google Maps → ③Paste")}
             </div>
             <div className="grid grid-cols-1 gap-3">
               <Button
@@ -496,15 +575,20 @@ export default function StoreReviewBooster() {
                   ? { background: copied ? "#a8d551" : "#002627", color: copied ? "#052424" : "#d8edee", boxShadow: "none" }
                   : copied ? undefined : { background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})` }}
               >
-                {copied ? <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "✅ コピー完了" : "✅ Copied"}</> : <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "① コピー 📋" : "① Copy 📋"}</>}
+                {copied ? <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "✅ コピー完了" : "✅ Copied"}</> : <><Copy className="mr-2 h-5 w-5 inline" />{isVilla ? (language === "ja" ? "コピー" : "Copy") : (language === "ja" ? "① コピー 📋" : "① Copy 📋")}</>}
               </Button>
-              <Button onClick={handleOpenGoogleMaps} disabled={!copied} className={isVilla
-                ? "w-full h-12 rounded-full text-base font-medium shadow-none disabled:opacity-40"
+              <Button onClick={handleOpenGoogleMaps} disabled={isVilla ? false : !copied} className={isVilla
+                ? "w-full h-12 rounded-full text-base font-medium shadow-none"
                 : `w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-white text-slate-800 hover:bg-gray-100" : "bg-gray-700 text-gray-400 cursor-not-allowed"}`}
-                style={isVilla ? { background: copied ? "#f6fcf8" : "#b1c0b9", color: "#052424", boxShadow: "none" } : undefined}
+                style={isVilla ? { background: "#f6fcf8", color: "#052424", boxShadow: "none" } : undefined}
               >
-                <ExternalLink className="mr-2 h-5 w-5" /> {language === "ja" ? "② Googleマップで投稿 🚀" : "② Post on Google Maps 🚀"}
+                <ExternalLink className="mr-2 h-5 w-5" /> {isVilla ? (language === "ja" ? "Googleで書く" : "Write on Google") : (language === "ja" ? "② Googleマップで投稿 🚀" : "② Post on Google Maps 🚀")}
               </Button>
+              {isVilla && directContactVisible(storeConfig.directContact) && (
+                <Button type="button" onClick={handleDirectContact} className="h-12 w-full rounded-full text-base font-medium shadow-none" style={{ background: "#d3dcd8", color: "#052424" }}>
+                  {language === "ja" ? "お店に直接伝える" : "Tell the place directly"}
+                </Button>
+              )}
             </div>
           </Card>
         )}

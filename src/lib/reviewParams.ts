@@ -37,14 +37,18 @@ export interface ReviewGenerationParams {
 export function generateRandomParams(
   gender: string,
   rating: number,
-  hasStaff: boolean
+  hasStaff: boolean,
+  options?: { matchTensionToRating?: boolean }
 ): ReviewGenerationParams {
   // 基本パラメータ（性別による）
   const isFemale = gender === "女性";
   
-  // 星評価によるテンション調整
+  // 星評価によるテンション調整。山縁荘だけ星の値に合わせ、低い星を3以上に底上げしない。
   const baseTension = rating; // 星5なら5、星4なら4
-  const tensionRange = isFemale 
+  const matched = Math.max(1, Math.min(5, baseTension));
+  const tensionRange = options?.matchTensionToRating
+    ? { min: matched, max: matched }
+    : isFemale 
     ? { min: Math.max(3, baseTension), max: 5 }
     : { min: Math.max(1, baseTension - 1), max: Math.min(3, baseTension) };
   

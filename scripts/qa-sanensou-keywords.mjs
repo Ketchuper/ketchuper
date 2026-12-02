@@ -123,6 +123,12 @@ function staticChecks() {
   if (!block.includes("singlePageLayout: true")) fails.push("singlePageLayout");
   if (!block.includes('primaryColor: "#b35f18"')) fails.push("primary");
   if (!block.includes('secondaryColor: "#242424"')) fails.push("secondary");
+  if (!/rating:\s*\{[^}]*default:\s*0/.test(block)) fails.push("rating-default-0");
+  if (!block.includes("directContact") || !/lineUrl:\s*""/.test(block)) fails.push("direct-contact-off");
+  const page = readFileSync(join(root, "src/app/[storeId]/page.tsx"), "utf8");
+  if (!page.includes("下書きを作る") || !page.includes("とばしてGoogleで書く")) fails.push("soft-cta");
+  if (!page.includes("気になった点（任意）")) fails.push("concern-field");
+  if (!page.includes("disabled={isVilla ? false : !copied}")) fails.push("google-gated");
   if (!/staffName:\s*\{\s*enabled:\s*false/.test(block)) fails.push("staffName");
   if (!/visitType:\s*\{\s*enabled:\s*false/.test(block)) fails.push("visitType-off");
   const companionBlock = block.split("companion:")[1]?.split("gender:")[0] || "";
@@ -140,8 +146,9 @@ function staticChecks() {
   }
   if (!actions.includes('activityType: "宿泊"')) fails.push("activityType");
   if (!actions.includes("熱海の貸別荘")) fails.push("heading-ja");
-  if (!/\/private villa in atami\/i/.test(actions)) fails.push("heading-en-ci");
-  if (actions.includes('text.includes("Private villa in Atami")')) fails.push("heading-en-exact");
+  const policy = readFileSync(join(root, "src/lib/sanensouPolicy.ts"), "utf8");
+  if (!/\/private villa in atami\/i/.test(policy)) fails.push("heading-en-ci");
+  if (actions.includes('text.includes("Private villa in Atami")') || policy.includes('text.includes("Private villa in Atami")')) fails.push("heading-en-exact");
   if (/exact phrase ["']Private villa in Atami["']/.test(actions)) fails.push("heading-en-forced-case");
   if (!actions.includes('const isSanensou = storeId === "sanensou"')) fails.push("isSanensou");
   const enLine = block.split("en: [")[1]?.split("],")[0] || "";
@@ -248,6 +255,7 @@ function prepareTempActions() {
     readFileSync(join(root, "src/app/actions.ts"), "utf8")
       .replace(/^"use server";\s*/m, "")
       .replace(/from ["']@\/lib\/reviewParams["']/, 'from "../src/lib/reviewParams"')
+      .replace(/from ["']@\/lib\/sanensouPolicy["']/, 'from "../src/lib/sanensouPolicy"')
       .replace(/setInterval\(\(\) => \{[\s\S]*?\}, 60000\);/, "/* rate-limit cleanup disabled in QA */");
   const tmp = join(root, "scripts/_actions.qa.tmp.ts");
   writeFileSync(tmp, src);
@@ -262,7 +270,7 @@ function generateOnce(payload) {
 async function main() {
   const p = ${JSON.stringify(payload)} as any;
   const t = await generateReview(
-    p.keywords, "", 5, p.companion, p.gender, p.visitType, p.language, p.clientId, "sanensou"
+    p.keywords, "", p.rating ?? 5, p.companion, p.gender, p.visitType, p.language, p.clientId, "sanensou", p.concern || ""
   );
   process.stdout.write(t);
   process.exit(0);
@@ -361,8 +369,32 @@ function writeReport({ staticFails, scorerFails, regression, rows, pass, generat
   console.log(`Wrote ${mdPath}`);
 }
 
+const POLICY_CASES = [
+  { id: "star1-empty", language: "ja", rating: 1, keywords: [], concern: "", companion: "家族", gender: "男性", visitType: "" },
+  { id: "star1-concern", language: "ja", rating: 1, keywords: [], concern: "岩風呂がぬるかった", companion: "家族", gender: "女性", visitType: "" },
+  { id: "star3-both", language: "ja", rating: 3, keywords: ["景色・夜景がよかった"], concern: "夜が少し騒がしかった", companion: "夫婦", gender: "男性", visitType: "" },
+  { id: "star5-positives", language: "ja", rating: 5, keywords: ["景色・夜景がよかった"], concern: "", companion: "友達", gender: "女性", visitType: "" },
+];
+
+function scorePolicy(text, c) {
+  const fails = score(text, { ...c, keywords: c.keywords });
+  if (c.concern && c.concern.includes("ぬる") && !/ぬる/.test(text)) fails.push("concern-missing");
+  if (c.concern && /少し気になった程度/.test(text) && !/ぬる/.test(text)) fails.push("softened");
+  if (c.id === "star3-both" && !/騒/.test(text)) fails.push("concern-missing");
+  if (c.id === "star5-positives" && /ぬる|残念|最悪|不満/.test(text)) fails.push("invented-complaint");
+  if (c.id === "star1-empty" && /また泊まりたい|また来たい|最高/.test(text)) fails.push("invented-praise");
+  return fails;
+}
+
 function main() {
+  const policy = spawnSync(join(root, "node_modules/.bin/tsx"), ["scripts/test-sanensou-policy.ts"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (policy.stdout) process.stdout.write(policy.stdout);
+  if (policy.stderr) process.stderr.write(policy.stderr);
   const staticFails = staticChecks();
+  if (policy.status !== 0) staticFails.push("policy-unit");
   const scorerFails = scorerSelfCheck();
   const regression = regressionNotes();
   if (!process.env.OPENAI_API_KEY) {
@@ -383,12 +415,23 @@ function main() {
     if (fails.length === 0) pass += 1;
     rows.push({ i: i + 1, ...c, text, fails, ok: fails.length === 0 });
   }
+  console.log("\n## policy samples (full text)");
+  let policyPass = 0;
+  for (const c of POLICY_CASES) {
+    const r = generateOnce({ ...c, clientId: `qa-policy-${c.id}-${Date.now()}` });
+    const text = (r.stdout || "").trim();
+    const fails = r.status !== 0 || !text ? ["generate-fail"] : scorePolicy(text, c);
+    console.log(`\n### ${c.id} star=${c.rating} concern=${c.concern || "-"}`);
+    console.log(text);
+    console.log(fails.length ? `FAIL ${fails.join(", ")}` : "PASS");
+    if (!fails.length) policyPass += 1;
+  }
   try {
     unlinkSync(tmp);
   } catch {}
   writeReport({ staticFails, scorerFails, regression, rows, pass, generated: true });
-  console.log(`Pass ${pass}/${CASES.length}`);
-  process.exit(pass === CASES.length && staticFails.length === 0 ? 0 : 1);
+  console.log(`Pass ${pass}/${CASES.length}; policy ${policyPass}/${POLICY_CASES.length}`);
+  process.exit(pass === CASES.length && policyPass === POLICY_CASES.length && staticFails.length === 0 ? 0 : 1);
 }
 
 main();
