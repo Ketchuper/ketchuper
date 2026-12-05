@@ -1,7 +1,22 @@
+/**
+ * 山縁荘ポリシー
+ *
+ * Hard = 事実ガード（低星でも星5でも守る）。禁止業種・未選択KW・薄め禁止など。
+ * Soft = 文体（星4–5は他店RB並みの人間味）。再訪締め・静か/高台の言い回しなど。
+ *
+ * 再発防止: 低星の Hard 対策で Soft レバー（temperature・再訪・短さ強制）を共有して締めない。
+ * scripts/test-sanensou-policy.ts が Soft ロックを検査する。
+ */
+
 export type DirectContactConfig = {
   enabled: boolean;
   lineUrl: string;
 };
+
+/** 星4–5は Soft（人間味）を許可。低星対策とレバーを共有しない。 */
+export function sanensouSoftVoiceAllowed(rating: number): boolean {
+  return rating >= 4;
+}
 
 export function directContactVisible(contact?: DirectContactConfig | null): boolean {
   return Boolean(contact?.enabled && contact.lineUrl.trim());
@@ -51,6 +66,7 @@ export function buildDirectContactUrl(lineUrl: string, message: string): string 
 
 export function sanensouJaPolicyLines(rating: number, concern: string, keywords: string[] = []): string {
   const c = concern.trim();
+  const soft = sanensouSoftVoiceAllowed(rating);
   const allowed = [
     "見出し「熱海の貸別荘」",
     "熱海への旅行・観光",
@@ -61,8 +77,12 @@ export function sanensouJaPolicyLines(rating: number, concern: string, keywords:
   return [
     `・星は${rating}。文章の調子はこの星に合わせる。`,
     `・書いてよいのは次だけ: ${allowed}。`,
-    "・Wi-Fi、駐車場、星空、自然、静けさ、高台、食事、スタッフ、チェックインは、上の入力に無ければ書かない。",
-    "・客が入力していない賛辞・不満・「また泊まりたい」「また訪れたい」「また来る」「おすすめ」は足さない。",
+    soft
+      ? "・Wi-Fi、駐車場、星空、食事、スタッフ、チェックインは、上の入力に無ければ書かない。選んだ点の言い換えとして静か・高台・自然な余韻に触れてよい。"
+      : "・Wi-Fi、駐車場、星空、自然、静けさ、高台、食事、スタッフ、チェックインは、上の入力に無ければ書かない。",
+    soft
+      ? "・客が書いていない不満は足さない。星が高めなら「また来たい」「おすすめ」など自然な締めでよい（大袈裟すぎない）。"
+      : "・客が入力していない賛辞・不満・「また泊まりたい」「また訪れたい」「また来る」「おすすめ」は足さない。",
     "・「少し」「ちょっと」は客の原文にあるときだけ。",
     "・「その点を除けば」「全体的には」「とはいえ」「気になった点は特にありません」は書かない。",
     rating <= 2 ? "・星が1か2なら、楽しむ・良い・よかった・印象に残る・思い出・満足は、選んだ良かった点に含まれる語以外は書かない。" : "",
@@ -74,12 +94,17 @@ export function sanensouJaPolicyLines(rating: number, concern: string, keywords:
 
 export function sanensouEnPolicyLines(rating: number, concern: string, keywords: string[] = []): string {
   const c = concern.trim();
+  const soft = sanensouSoftVoiceAllowed(rating);
   const allowed = keywords.length ? keywords.join(", ") : "no positive points";
   return [
     `Match the tone to ${rating} star(s).`,
     `Allowed content only: the place label "private villa in Atami", a sightseeing stay in Atami, who they stayed with, these positives (${allowed}), and the concern below if any.`,
-    "Do not add Wi-Fi, parking, a starry sky, nature, quietness, a hillside, meals, staff, check-in, or a wish to return unless that exact idea is in the guest input.",
-    "Do not add praise, complaints, or closings such as \"would come back\" or \"highly recommend\" unless the guest wrote that.",
+    soft
+      ? "Do not add Wi-Fi, parking, a starry sky, meals, staff, or check-in unless that idea is in the guest input. Quietness or a hillside is fine as soft wording when it fits the selected points."
+      : "Do not add Wi-Fi, parking, a starry sky, nature, quietness, a hillside, meals, staff, check-in, or a wish to return unless that exact idea is in the guest input.",
+    soft
+      ? "Do not invent complaints. A natural closing such as \"would come back\" or \"highly recommend\" is fine for higher ratings — keep it light."
+      : "Do not add praise, complaints, or closings such as \"would come back\" or \"highly recommend\" unless the guest wrote that.",
     "Do not add \"a bit\" or \"slightly\" unless the guest wrote that.",
     "Do not cancel a concern with \"otherwise it was good\".",
     rating <= 2 && keywords.length === 0 ? "Low stars and no positives: no praise. A short draft is fine." : "",
@@ -114,6 +139,10 @@ function absent(text: string, blob: string, term: string): boolean {
   return text.includes(term) && !blob.includes(term);
 }
 
+function quietOrHillKeywordSelected(keywords: string[]): boolean {
+  return keywords.some((k) => /静か|落ち着|高台|山の上|景色|夜景|貸切|一軒家/.test(k));
+}
+
 /** 再生成が使う不合格理由。空なら通す。 */
 export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
   const text = input.text || "";
@@ -122,6 +151,7 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
   const companion = input.companion || "";
   const concern = input.concern || "";
   const rating = input.rating ?? 0;
+  const soft = sanensouSoftVoiceAllowed(rating);
   const issues: string[] = [];
   const blob = inputBlob(concern, keywords);
   const ja = lang === "ja";
@@ -188,23 +218,36 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
     issues.push("unselected:BBQ");
   }
 
-  const invented: [RegExp, string][] = [
+  // Hard invented amenities / unverified extras (always)
+  const inventedHard: [RegExp, string][] = [
     [/wi-?fi|ワイファイ/i, "amenity:wifi"],
     [/駐車場/, "amenity:parking"],
     [/星空/, "extra:starry-sky"],
     [/自然/, "extra:nature"],
-    [/高台/, "extra:hill"],
-    [/静か|落ち着|閑静/, "extra:quiet"],
     [/セルフチェックイン|チェックイン/, "amenity:checkin"],
   ];
-  for (const [re, code] of invented) {
+  for (const [re, code] of inventedHard) {
     if (re.test(text) && !guestMentioned(blob, re)) issues.push(code);
   }
 
+  // Soft atmosphere: reject on low stars; allow on star 4–5 when related KW fits
+  const inventedSoft: [RegExp, string][] = [
+    [/高台/, "extra:hill"],
+    [/静か|落ち着|閑静/, "extra:quiet"],
+  ];
+  const softAtmosphereOk = soft && quietOrHillKeywordSelected(keywords);
+  for (const [re, code] of inventedSoft) {
+    if (re.test(text) && !guestMentioned(blob, re) && !softAtmosphereOk) {
+      issues.push(code);
+    }
+  }
+
   const revisitJa = /また訪れ|また泊|また来|また行|またこの場所|また[^。\n]{0,24}したい|リピート/;
-  if (revisitJa.test(text) && !guestMentioned(blob, revisitJa)) issues.push("revisit");
   const revisitEn = /come back|coming back|visit again|highly recommend|want to (?:come|go|stay) again/i;
-  if (revisitEn.test(text) && !guestMentioned(blob, revisitEn)) issues.push("revisit");
+  if (!soft) {
+    if (revisitJa.test(text) && !guestMentioned(blob, revisitJa)) issues.push("revisit");
+    if (revisitEn.test(text) && !guestMentioned(blob, revisitEn)) issues.push("revisit");
+  }
 
   const cancelTerms = [
     "その点を除けば", "それを除けば", "とはいえ", "とは言え", "全体的には", "全体的に",

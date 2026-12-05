@@ -63,7 +63,9 @@ const both = sanensouJaPolicyLines(3, "夜が少し騒がしかった");
 check("star 3 policy keeps the concern", both.includes("夜が少し騒がしかった") && both.includes("打ち消さない"));
 const en5 = sanensouEnPolicyLines(5, "");
 check("star 5 english policy invents no concern", en5.includes("Do not invent one"));
-check("english policy has no would-come-back instruction as a requirement to add it", en5.includes("would come back") && en5.includes("unless the guest wrote"));
+check("star 5 english soft allows a light would-come-back closing", en5.includes("would come back") && en5.includes("fine for higher ratings"));
+const en1 = sanensouEnPolicyLines(1, "");
+check("star 1 english still blocks invented would-come-back", en1.includes("would come back") && en1.includes("unless the guest wrote"));
 
 check("direct contact hidden without a url", directContactVisible({ enabled: false, lineUrl: "" }) === false);
 check("direct contact hidden when disabled even with a url", directContactVisible({ enabled: false, lineUrl: "https://line.me/R/oaMessage/@san/" }) === false);
@@ -103,7 +105,7 @@ const issues3 = sanensouDraftIssues({ text: case3, lang: "ja", keywords: ["景�
 check("star5 view is still present", !issues3.some((i) => i.startsWith("missing:景色")));
 check("star5 flags starry sky", issues3.includes("extra:starry-sky"));
 check("star5 flags nature", issues3.includes("extra:nature"));
-check("star5 flags revisit", issues3.includes("revisit"));
+check("star5 soft allows revisit", !issues3.includes("revisit"));
 
 const enjoyed = "熱海の貸別荘に家族と泊まりました。家族と一緒に過ごす時間を楽しみましたが、気になった点は特にありませんでした。山縁荘での滞在は印象に残りました。";
 const enjoyedIssues = sanensouDraftIssues({ text: enjoyed, lang: "ja", keywords: [], companion: "家族", concern: "", rating: 1 });
@@ -137,8 +139,18 @@ const relaxIssues = sanensouDraftIssues({
   concern: "",
   rating: 5,
 });
-check("またこの場所で…したい is a revisit", relaxIssues.includes("revisit"));
-check("quiet without that keyword fails", relaxIssues.includes("extra:quiet"));
+check("star5 soft allows またこの場所で…したい", !relaxIssues.includes("revisit"));
+check("star5 soft allows quiet when view KW selected", !relaxIssues.includes("extra:quiet"));
+const relaxLow = sanensouDraftIssues({
+  text: relax,
+  lang: "ja",
+  keywords: ["景色・夜景がよかった"],
+  companion: "友達",
+  concern: "",
+  rating: 1,
+});
+check("star1 still flags revisit", relaxLow.includes("revisit"));
+check("star1 still flags quiet without quiet KW in blob", relaxLow.includes("extra:quiet"));
 
 const factual = sanensouFallbackDraft({ lang: "ja", keywords: [], companion: "家族", concern: "" });
 check("empty low-star fallback is factual", factual === "熱海の貸別荘、山縁荘に家族で泊まりました。");
@@ -168,6 +180,32 @@ check("other stores still require keywords before generate", page.includes("stor
 check("actions still has the other-store rating line", actions.includes("星5なのでポジティブに（大袈裟すぎない）"));
 check("actions still has the other-store complaint line", actions.includes("小さな不満を入れても良い"));
 check("sanensou policy helper is what the prompt uses", actions.includes("sanensouJaPolicyLines(rating, concern, keywords)"));
+
+// --- Soft regression locks (do not re-clamp star-5 voice when fixing low-star Hard) ---
+check("soft lock: no sanensou temperature 0.3", !/isSanensou\s*\?\s*0\.[0-5]\b/.test(actions));
+check("soft lock: no 水増ししない short-force for sanensou", !actions.includes("入力された点だけで足りる短さ"));
+check("soft lock: sanensou JA system keeps 普通の人間", /isSanensou[\s\S]{0,200}普通の人間/.test(actions));
+check("soft lock: logo uses /rb/ path for maplabo proxy", /logoPath:\s*"\/rb\/sanensou-logo\.png"/.test(sanensou));
+
+const softHuman = "熱海の貸別荘に夫婦で泊まりました。景色と夜景がとてもよかったです。また来たいです。";
+check(
+  "soft lock: star5 couple + view + また来たい passes",
+  sanensouReviewOk(softHuman, "ja", ["景色・夜景がよかった"], "夫婦", "", 5)
+);
+const softQuietKw = "熱海の貸別荘に家族で泊まりました。山の上が静かで落ち着いて過ごせて、高台からの眺めもよかった。";
+check(
+  "soft lock: star5 quiet KW allows 静か and 高台",
+  sanensouReviewOk(softQuietKw, "ja", ["山の上が静かで落ち着いていた", "景色・夜景がよかった"], "家族", "", 5)
+);
+const hardLowPraise = "熱海の貸別荘に泊まりました。最高でした。";
+check(
+  "hard lock: star1 invented 最高 fails",
+  sanensouReviewOk(hardLowPraise, "ja", [], "家族", "", 1) === false
+);
+check(
+  "hard lock: unselected fireworks still fail at star5",
+  sanensouReviewOk("熱海の貸別荘に泊まりました。花火が見えました。", "ja", ["景色・夜景がよかった"], "家族", "", 5) === false
+);
 
 if (failed) {
   console.error(`${failed} failed`);

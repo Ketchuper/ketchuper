@@ -583,7 +583,8 @@ export const stores: Record<string, StoreConfig> = {
     id: "sanensou",
     name: "山縁荘",
     nameEn: "San en sou",
-    logoPath: "/sanensou-logo.png",
+    // /rb/ prefix: maplabo.jp proxies /rb/* to Vercel; root /sanensou-logo.png hits Map Labo HTML
+    logoPath: "/rb/sanensou-logo.png",
     googleMapsUrl: "https://share.google/TRhm8jBJ9NjvFXlVj",
     placeId: "",
 

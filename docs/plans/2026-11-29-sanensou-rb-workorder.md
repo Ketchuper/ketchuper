@@ -3,6 +3,12 @@
 作成: 2026-11-29 / 状態: アンケート改訂済み（2026-11-29。来店オフ、同行に夫婦、キーワード7。ユーザー承認）  
 対象: `/sanensou` のみ（legacy-generator。`reviewMode` を付けない）
 
+## Hard / Soft（2026-12-05・回帰禁止）
+
+- **Hard（常時）**: 禁止業種・温泉・料金・必ず花火、未選択の花火/朝日/岩風呂/BBQ、見出し必須、「夫婦と」禁止、concern の薄め・打ち消し禁止、低星の未入力賛辞禁止。
+- **Soft（星4–5）**: 他店RB並みの人間味（temperature 他店並み、自然な締め「また来たい」、静か/高台の言い回し可）。低星の Hard 対策で Soft レバーを共有して締めない。
+- **再発防止**: `scripts/test-sanensou-policy.ts` の Soft ロック（temperature 0.3 禁止・水増し強制禁止・普通の人間・星5サンプル）が赤ならマージしない。
+
 ## 0. 絶対に守ること
 
 1. 触るのは `sanensou` だけ。既存店（barvel-koza / barvel / cebuocto / mimosa-koza / bar-replica / kinmaq-yokodai 等）は1文字も変えない。
