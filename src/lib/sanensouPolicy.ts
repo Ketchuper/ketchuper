@@ -67,6 +67,12 @@ export function buildDirectContactUrl(lineUrl: string, message: string): string 
 export function sanensouJaPolicyLines(rating: number, concern: string, keywords: string[] = []): string {
   const c = concern.trim();
   const soft = sanensouSoftVoiceAllowed(rating);
+  // Softは他店と同じ「自由に書く」。プロンプトに長い禁止リストを載せない（判定は sanensouDraftIssues 側）。
+  if (soft) {
+    return c
+      ? `・気になった点はやわらげず残す:\n${c}`
+      : "";
+  }
   const allowed = [
     "見出し「熱海の貸別荘」",
     "熱海への旅行・観光",
@@ -77,12 +83,8 @@ export function sanensouJaPolicyLines(rating: number, concern: string, keywords:
   return [
     `・星は${rating}。文章の調子はこの星に合わせる。`,
     `・書いてよいのは次だけ: ${allowed}。`,
-    soft
-      ? "・Wi-Fi、駐車場、星空、食事、スタッフ、チェックインは、上の入力に無ければ書かない。選んだ点の言い換えとして静か・高台・自然な余韻に触れてよい。"
-      : "・Wi-Fi、駐車場、星空、自然、静けさ、高台、食事、スタッフ、チェックインは、上の入力に無ければ書かない。",
-    soft
-      ? "・客が書いていない不満は足さない。星が高めなら「また来たい」「おすすめ」など自然な締めでよい（大袈裟すぎない）。"
-      : "・客が入力していない賛辞・不満・「また泊まりたい」「また訪れたい」「また来る」「おすすめ」は足さない。",
+    "・Wi-Fi、駐車場、星空、自然、静けさ、高台、食事、スタッフ、チェックインは、上の入力に無ければ書かない。",
+    "・客が入力していない賛辞・不満・「また泊まりたい」「また訪れたい」「また来る」「おすすめ」は足さない。",
     "・「少し」「ちょっと」は客の原文にあるときだけ。",
     "・「その点を除けば」「全体的には」「とはいえ」「気になった点は特にありません」は書かない。",
     rating <= 2 ? "・星が1か2なら、楽しむ・良い・よかった・印象に残る・思い出・満足は、選んだ良かった点に含まれる語以外は書かない。" : "",
@@ -95,16 +97,17 @@ export function sanensouJaPolicyLines(rating: number, concern: string, keywords:
 export function sanensouEnPolicyLines(rating: number, concern: string, keywords: string[] = []): string {
   const c = concern.trim();
   const soft = sanensouSoftVoiceAllowed(rating);
+  if (soft) {
+    return c
+      ? `Keep this concern without softening:\n${c}`
+      : "Write freely like a real guest. A light closing such as \"would come back\" is fine for higher ratings.";
+  }
   const allowed = keywords.length ? keywords.join(", ") : "no positive points";
   return [
     `Match the tone to ${rating} star(s).`,
     `Allowed content only: the place label "private villa in Atami", a sightseeing stay in Atami, who they stayed with, these positives (${allowed}), and the concern below if any.`,
-    soft
-      ? "Do not add Wi-Fi, parking, a starry sky, meals, staff, or check-in unless that idea is in the guest input. Quietness or a hillside is fine as soft wording when it fits the selected points."
-      : "Do not add Wi-Fi, parking, a starry sky, nature, quietness, a hillside, meals, staff, check-in, or a wish to return unless that exact idea is in the guest input.",
-    soft
-      ? "Do not invent complaints. A natural closing such as \"would come back\" or \"highly recommend\" is fine for higher ratings — keep it light."
-      : "Do not add praise, complaints, or closings such as \"would come back\" or \"highly recommend\" unless the guest wrote that.",
+    "Do not add Wi-Fi, parking, a starry sky, nature, quietness, a hillside, meals, staff, check-in, or a wish to return unless that exact idea is in the guest input.",
+    "Do not add praise, complaints, or closings such as \"would come back\" or \"highly recommend\" unless the guest wrote that.",
     "Do not add \"a bit\" or \"slightly\" unless the guest wrote that.",
     "Do not cancel a concern with \"otherwise it was good\".",
     rating <= 2 && keywords.length === 0 ? "Low stars and no positives: no praise. A short draft is fine." : "",
@@ -184,12 +187,9 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
   if (/恋人、夫婦|夫婦、恋人/.test(text)) issues.push("couple-listed-with-partner");
   if (/夕日|夕陽|sunset|東側/i.test(text)) issues.push("sunset-or-direction");
 
-  const sunriseOn = keywords.includes("朝日が見えた");
+  // 朝日は選択肢から外した。気になった点に無い限り出さない
   const hasSunrise = /朝日|朝陽|\bsunrise\b/i.test(text);
-  if (sunriseOn) {
-    if (!hasSunrise) issues.push("sunrise-missing");
-    if (/毎朝|毎日|通年|必ず朝|every morning|every day|year-round|always rises/i.test(text)) issues.push("sunrise-always");
-  } else if (hasSunrise && !guestMentioned(concern, /朝日|朝陽|\bsunrise\b/i)) {
+  if (hasSunrise && !guestMentioned(concern, /朝日|朝陽|\bsunrise\b/i)) {
     issues.push("sunrise-unselected");
   }
   if (!ja) {
@@ -203,7 +203,6 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
     "景色・夜景がよかった": /景色|夜景|眺め|眺望|\bviews?\b|night\s*views?/i,
     "貸切一軒家で気がねなく過ごせた": /貸切|一軒家|気がね|気兼ね|丸ごと|whole house|to ourselves|entire house|private house/i,
     "岩風呂がよかった": /岩風呂|rock bath/i,
-    "朝日が見えた": /朝日|朝陽|\bsunrise\b/i,
     "デッキでBBQを楽しめた": /デッキ|\bBBQ\b|\bdeck\b|barbecue/i,
     "花火を宿から見られた": /花火|firework/i,
     "山の上が静かで落ち着いていた": /静か|落ち着|閑静|quiet|calm|peaceful/i,

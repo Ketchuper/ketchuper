@@ -605,7 +605,6 @@ export const stores: Record<string, StoreConfig> = {
             "デッキでBBQを楽しめた",
             "花火を宿から見られた",
             "山の上が静かで落ち着いていた",
-            "朝日が見えた",
           ],
           en: [
             "Great views and night views",
@@ -614,7 +613,6 @@ export const stores: Record<string, StoreConfig> = {
             "Enjoyed BBQ on the deck",
             "Watched fireworks from the villa",
             "Quiet and calm up in the mountains",
-            "Watched the sunrise",
           ],
         },
       },
@@ -658,8 +656,8 @@ export const stores: Record<string, StoreConfig> = {
     },
 
     promptContext: {
-      ja: "静岡県熱海市上多賀の高台にある、海と街を一望できる貸切一軒家「山縁荘」。一日一組の貸別荘。岩風呂、デッキでのBBQ（食材は持参）、セルフチェックイン。花火も朝日も、その滞在で見えたときだけ書く。温泉・食事提供・フロント接客はない。駅徒歩・料金・「必ず花火」・「3℃涼しい」・方角の断定は書かない。",
-      en: "San en sou is a one-group private rental villa on a hill in Kamitaga, Atami, Shizuoka, with views over the sea and town, a rock bath, and deck BBQ (guests bring food). Self check-in. Mention fireworks or sunrise only as this stay's experience. No hot spring, no meals, no front-desk service. Do not claim walking distance to the station, prices, guaranteed fireworks, a compass direction, or that it is always 3 degrees cooler.",
+      ja: "静岡県熱海市上多賀の高台にある、海と街を一望できる貸切一軒家「山縁荘」。一日一組の貸別荘。岩風呂、デッキでのBBQ（食材は持参）、セルフチェックイン。花火はその滞在で見えたときだけ書く。朝日は選択肢に無いので書かない（気になった点に客が書いたときだけ残す）。温泉・食事提供・フロント接客はない。駅徒歩・料金・「必ず花火」・「3℃涼しい」・方角の断定は書かない。",
+      en: "San en sou is a one-group private rental villa on a hill in Kamitaga, Atami, Shizuoka, with views over the sea and town, a rock bath, and deck BBQ (guests bring food). Self check-in. Mention fireworks only as this stay's experience. Do not mention sunrise unless the guest wrote it in their concern (it is not a survey option). No hot spring, no meals, no front-desk service. Do not claim walking distance to the station, prices, guaranteed fireworks, a compass direction, or that it is always 3 degrees cooler.",
     },
     singlePageLayout: true,
   },

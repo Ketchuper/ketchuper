@@ -62,9 +62,10 @@ check("literal complaint is not flagged as softened", concernWasSoftened("岩風
 const both = sanensouJaPolicyLines(3, "夜が少し騒がしかった");
 check("star 3 policy keeps the concern", both.includes("夜が少し騒がしかった") && both.includes("打ち消さない"));
 const en5 = sanensouEnPolicyLines(5, "");
-check("star 5 english policy invents no concern", en5.includes("Do not invent one"));
+check("star 5 english soft says write freely", en5.includes("Write freely like a real guest"));
 check("star 5 english soft allows a light would-come-back closing", en5.includes("would come back") && en5.includes("fine for higher ratings"));
 const en1 = sanensouEnPolicyLines(1, "");
+check("star 1 english still invents no concern", en1.includes("Do not invent one"));
 check("star 1 english still blocks invented would-come-back", en1.includes("would come back") && en1.includes("unless the guest wrote"));
 
 check("direct contact hidden without a url", directContactVisible({ enabled: false, lineUrl: "" }) === false);
@@ -184,7 +185,14 @@ check("sanensou policy helper is what the prompt uses", actions.includes("sanens
 // --- Soft regression locks (do not re-clamp star-5 voice when fixing low-star Hard) ---
 check("soft lock: no sanensou temperature 0.3", !/isSanensou\s*\?\s*0\.[0-5]\b/.test(actions));
 check("soft lock: no 水増ししない short-force for sanensou", !actions.includes("入力された点だけで足りる短さ"));
-check("soft lock: sanensou JA system keeps 普通の人間", /isSanensou[\s\S]{0,200}普通の人間/.test(actions));
+check(
+  "soft lock: soft path uses same 普通の人間 system as other stores",
+  actions.includes("あなたは普通の人間です。Googleマップに短い口コミを書いています。決まった型や構造はありません。自分らしく、自由に書いてください。")
+);
+check(
+  "soft lock: soft JA rules say 他店の口コミと同じく",
+  actions.includes("他店の口コミと同じく自然に書く")
+);
 check("soft lock: logo uses /rb/ path for maplabo proxy", /logoPath:\s*"\/rb\/sanensou-logo\.png"/.test(sanensou));
 
 const softHuman = "熱海の貸別荘に夫婦で泊まりました。景色と夜景がとてもよかったです。また来たいです。";

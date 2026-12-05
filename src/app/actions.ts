@@ -409,13 +409,6 @@ export async function generateReview(
       "山の上の静けさがよかった",
       "静かな場所で落ち着いた",
     ],
-    "朝日が見えた": [
-      "この滞在では朝日が見えた",
-      "朝日が見えた",
-      "朝、朝日を見られた",
-      "この日の朝日が見えた",
-      "滞在中に朝日を見られた",
-    ],
   };
 
   // 英語版の設定
@@ -483,8 +476,6 @@ export async function generateReview(
         "Emphasize having the whole house to yourselves (one group only). Use 'whole house' or 'to ourselves'",
       "岩風呂がよかった":
         "Mention the rock bath. Use the words 'rock bath'. You may mention the view from the bath, how roomy it felt, or that it was relaxing. It is NOT a hot spring. Do not limit it to being private",
-      "朝日が見えた":
-        "Mention that the guest saw the sunrise on THIS stay. Use the word sunrise. Do not say sunset. Do not name a compass direction. Do not say every morning, every day, year-round, or that the sun always rises from the sea",
       "デッキでBBQを楽しめた":
         "Mention BBQ on the deck. Use 'BBQ' or 'deck'. Guests bring food; the villa does not serve meals",
       "花火を宿から見られた":
@@ -557,24 +548,32 @@ ${hasStaff ? `13. **You may thank ${staffMentionEn} lightly**` : "13. **Do not i
 9. **Drinks:** ${selectedLive ? "Because a DJ/live event was selected, you may mention a drink once lightly (e.g. with a drink in hand). Do not make drinking the main point." : "Do NOT mention drinks or drinking. Beer/liquor brand collab tees as product names are OK if that bullet was selected."}
 10. **Cover EVERY bullet** you selected under "What you enjoyed" — each must appear at least once (paraphrase OK; do not skip any).
 ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (keep it natural)` : ""}`
+      : isSanensou && sanensouSoftVoiceAllowed(rating)
+      ? `【STRICT RULES】
+1. **Write a COMPLETE review** in natural Google Maps English (same free style as other stores)
+2. **Length: about 100-160 characters**
+3. **Warm lodging-guest tone. Past tense. 0-1 emoji** (no alcohol emojis)
+4. **Include "private villa in Atami" once** (any capitalization). Cover selected points
+5. **${companion === "一人" ? "Stayed on my own (never 'with solo')" : companion === "夫婦" ? "Stayed as a couple (never 'with couple')" : companion === "恋人" ? "Stayed with my partner" : `Stayed with ${companionText}`}**
+6. **Hard only:** no onsen/hot spring, bar, drinks, staff, prices, guaranteed fireworks; no unselected fireworks/rock bath/BBQ; no sunrise unless in the guest concern
+7. **End with a light closing** ("Coming back!", "Highly recommend!")`
       : isSanensou
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
-2. **${sanensouSoftVoiceAllowed(rating) ? "Length: about 100-160 characters. Sound like a real guest — natural wording is fine" : "Keep it short. Do not pad with amenities the guest did not mention"}**
+2. **Keep it short. Do not pad with amenities the guest did not mention**
 3. **Calm lodging-guest tone** (not tipsy, not a party)
 4. **Past tense**
 5. **Use 0-1 emoji** (no alcohol emojis)
-6. **Include the words "private villa in Atami" once. Any capitalization is fine. Do not stick to one fixed casing**
-7. **${keywords.length ? "Cover EVERY selected point at least once. If none were selected, do not invent positives." : "No positive points were selected. Do not invent positives."}**
-8. **Do NOT mention fireworks, sunrise, rock bath, or BBQ unless that point was selected or the guest wrote it in their concern**
-9. **FORBIDDEN:** onsen / hot spring, drinks, bar, all-you-can-drink, darts, karaoke, bar hopping, staff, front desk, meals served by the villa, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler", sunset, compass directions
-10. **Fireworks:** ${keywords.includes("花火を宿から見られた") ? "Say fireworks were visible from the villa on THIS stay only. Never say they are always visible, and never claim every firework including small offshore ones can be seen." : guestMentioned(concern, /花火|firework/i) ? "Keep only what the guest wrote about fireworks. Do not turn it into a highlight, and never say they are always visible." : "Do NOT mention fireworks at all."}
-11. **The rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath: the view from it, how roomy it felt, or that it was relaxing. Do not call it a hot spring." : guestMentioned(concern, /岩風呂|rock bath/i) ? "The guest mentioned the rock bath as a concern. Keep that complaint. Do not praise it and do not call it a hot spring." : "Do NOT mention a rock bath."}
-12. **Sunrise:** ${keywords.includes("朝日が見えた") ? "Say the guest saw the sunrise on THIS stay. Do not say sunset, do not name east or any direction, and do not say it happens every morning or that the sun always rises from the sea." : guestMentioned(concern, /朝日|朝陽|sunrise/i) ? "Keep only what the guest wrote about sunrise. Do not turn it into a highlight." : "Do NOT mention sunrise at all."}
-13. **${companion === "一人" ? "The guest stayed alone. Write 'stayed on my own'. NEVER write 'with solo' or '一人と'." : companion === "夫婦" ? "The guests stayed as a couple. Write 'stayed as a couple'. NEVER write 'with couple', '夫婦と', or '恋人、夫婦'." : companion === "恋人" ? "Write 'stayed with my partner'." : `Mention staying with ${companionText} naturally.`}**
-14. **Do not state the guest's gender** (no male/female/man/woman)
-15. **Do not invent Wi-Fi, parking, a starry sky, meals, or check-in.** ${sanensouSoftVoiceAllowed(rating) ? "Quietness or a hillside is fine as soft wording when it fits the selected points." : "Do not mention quietness or a hillside unless the guest selected that point or wrote it in the concern."}
-16. **Activity is a villa stay, never a bar or a meal service**`
+6. **Include the words "private villa in Atami" once. Any capitalization is fine**
+7. **${keywords.length ? "Cover EVERY selected point at least once." : "No positive points were selected. Do not invent positives."}**
+8. **Do NOT mention fireworks, sunrise, rock bath, or BBQ unless selected or written in the concern**
+9. **FORBIDDEN:** onsen / hot spring, drinks, bar, staff, front desk, meals, walking distance to the station, prices, "fireworks are always visible", "3 degrees cooler", sunset, compass directions
+10. **Fireworks:** ${keywords.includes("花火を宿から見られた") ? "This stay only. Never always visible." : guestMentioned(concern, /花火|firework/i) ? "Keep only the guest concern." : "Do NOT mention fireworks."}
+11. **Rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath." : guestMentioned(concern, /岩風呂|rock bath/i) ? "Keep the rock-bath concern only." : "Do NOT mention a rock bath."}
+12. **Sunrise:** ${guestMentioned(concern, /朝日|朝陽|sunrise/i) ? "Keep only what the guest wrote." : "Do NOT mention sunrise (not a survey option)."}
+13. **${companion === "一人" ? "Stayed on my own. NEVER 'with solo'." : companion === "夫婦" ? "Stayed as a couple. NEVER 'with couple'." : companion === "恋人" ? "Stayed with my partner." : `Mention staying with ${companionText}.`}**
+14. **Do not state gender. Do not invent Wi-Fi, parking, starry sky, quietness, hillside, meals, or check-in unless in the guest input**
+15. **Activity is a villa stay, never a bar**`
       : `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
 2. **Length: 100-130 characters** (Short but complete with a closing statement)
@@ -633,7 +632,7 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
 
 【SUPER IMPORTANT】
 1. Write ONLY in ENGLISH - no Japanese!
-2. ${isSanensou ? (sanensouSoftVoiceAllowed(rating) ? "End with a complete sentence! A light closing like \"Coming back!\" or \"Highly recommend!\" is fine." : "End with a complete sentence. Do not add a cheerful closing the guest did not write.") : "End with a complete sentence! Use closings like \"Coming back!\", \"Highly recommend!\", \"See you soon!\" etc."}`;
+2. ${isSanensou && !sanensouSoftVoiceAllowed(rating) ? "End with a complete sentence. Do not add a cheerful closing the guest did not write." : "End with a complete sentence! Use closings like \"Coming back!\", \"Highly recommend!\", \"See you soon!\" etc."}`;
 
     try {
       console.log(`🚀 OpenAI実行開始 (EN)`, { keywords, staffName, rating, companion, gender, visitType });
@@ -647,8 +646,8 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
               ? `You're a customer who visited ${storeName}, a seitai / bodywork clinic in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Always mention Yokodai and seitai/bodywork. Never invent cures, insurance, prices, or bar language.`
               : isMimosaKoza
               ? `You're a shopper who visited ${storeName}, a vintage / secondhand clothing store in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Never describe it as a bar.`
-              : isSanensou
-              ? `You're an ordinary guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY, in your own natural voice. Include the words "private villa in Atami" once, with natural capitalization. This is lodging, not a bar. Never invent a hot spring, meals, staff service, prices, or guaranteed fireworks. Keep Hard facts: do not invent unselected fireworks/sunrise/rock bath/BBQ or complaints the guest did not write.`
+              : isSanensou && !sanensouSoftVoiceAllowed(rating)
+              ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include "private villa in Atami" once. Never invent a hot spring, meals, staff service, prices, guaranteed fireworks, unselected fireworks/sunrise/rock bath/BBQ, or complaints the guest did not write.`
               : `You're a customer in your 20s-30s who visited ${storeName} in ${storeLocationEn}. Write a Google Maps review with a fun, friendly tone in ENGLISH ONLY.`
           },
           {
@@ -848,7 +847,6 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
         "デッキでBBQを楽しめた": "デッキかBBQ（バーベキューとは書かない）",
         "花火を宿から見られた": "花火（この滞在で見えた、と書く）",
         "山の上が静かで落ち着いていた": "静かか落ち着",
-        "朝日が見えた": "朝日（この滞在で見えた、と書く。夕日・東側・毎朝・毎日・通年は書かない）",
       };
       return hint[kw] ? `${kw}→${hint[kw]}` : "";
     })
@@ -861,7 +859,8 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
     ? sanensouVisitLine
     : `${params.includeTime ? params.timeContext : ""}${companion}と${storeSpecificSettings.activityType}に行きました。`;
 
-  const prompt = `あなたは${isSanensou ? "熱海の貸別荘に泊まった客" : isFemale ? "20代後半の女性" : "20代後半の男性"}。${storeSpecificSettings.locationContext}。Googleマップに口コミを書いています。
+  const sanensouSoft = isSanensou && sanensouSoftVoiceAllowed(rating);
+  const prompt = `あなたは${isSanensou ? `${isFemale ? "20代後半の女性" : "20代後半の男性"}で、熱海の貸別荘に泊まった客` : isFemale ? "20代後半の女性" : "20代後半の男性"}。${storeSpecificSettings.locationContext}。Googleマップに口コミを書いています。
 
 【訪問内容】
 ${kinmaqVisitLine}
@@ -873,7 +872,7 @@ ${isCebuOcto ? "・日本人スタッフの気配り" : ""}
 
 【書き方の特徴】
 ${isFemale 
-  ? `感情を素直に表現。${isKinmaqYokodai ? "施術後の安心感や身体の軽さを控えめに伝える。" : isSanensou ? "泊まった感想を素直に伝える。" : "楽しかった気持ちを伝える。"}絵文字${isKinmaqYokodai ? "は0〜1個まで" : `${params.emojiCount}個程度使ってOK`}${isCebuOcto ? "（🌊🚤✨📸などがおすすめ）" : isMimosaKoza ? "（🎵👕など可。飲酒系は避ける）" : isKinmaqYokodai ? "（飲酒・パーティー系は禁止）" : isSanensou ? "（🏡🌿など可。飲酒系は禁止）" : ""}。`
+  ? `感情を素直に表現。${isKinmaqYokodai ? "施術後の安心感や身体の軽さを控えめに伝える。" : isSanensou ? "泊まった感想を楽しかった気持ちとして伝える。" : "楽しかった気持ちを伝える。"}絵文字${isKinmaqYokodai ? "は0〜1個まで" : `${params.emojiCount}個程度使ってOK`}${isCebuOcto ? "（🌊🚤✨📸などがおすすめ）" : isMimosaKoza ? "（🎵👕など可。飲酒系は避ける）" : isKinmaqYokodai ? "（飲酒・パーティー系は禁止）" : isSanensou ? "（🏡🌿✨など可。飲酒系は禁止）" : ""}。`
   : `事実を淡々と伝える。絵文字は${params.emojiCount > 0 ? "1個まで" : "使わない"}。落ち着いた表現。`}
 ${isCebuOcto || isKinmaqYokodai ? `\nテンション: ${storeSpecificSettings.mood}` : ""}
 
@@ -883,7 +882,7 @@ ${styleDescriptions[params.stylePattern]}
 【ルール】
 ・文字数: 約${params.length}文字
 ・店名の配置: ${storeNameInstructions[params.storeNamePosition]}
-・助詞を省略した口語も自然に（例: ${isSanensou ? "泊まった、朝だった" : "ダーツ無料で良い、海きれい"}）
+・助詞を省略した口語も自然に（例: ${isSanensou ? "泊まった、眺めよかった" : "ダーツ無料で良い、海きれい"}）
 ・読点: ${commaDescriptions[params.commaStyle]}
 ・冒頭: 毎回違う書き出しで（${isKinmaqYokodai ? "同伴・地元観光の話は出さない。" : isSanensou ? "飲み屋やバーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」と書き、「夫婦と」とは書かない。" : `${companion}と${storeName}に、は使いすぎ。別の表現で`}）
 ${isCebuOcto
@@ -919,26 +918,29 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・選ばれている場合の必須語の目安: 「理学療法士の施術」→理学療法士またはPT、「筋膜整体」→筋膜、「肩こり・腰痛の相談」→肩か腰、「姿勢・動きの相談」→姿勢か動き、「長く続く不調の相談」→長引く/ずっと/慢性の不調、「洋光台駅前」→駅前または駅ちか
 ・選んでいない固有語は足さない（未選択なら理学療法士・PT・筋膜・肩こり・腰痛・駅前を書かない）
 ・禁止語: ${storeSpecificSettings.forbiddenWords.join("、")}`
+  : isSanensou && sanensouSoft
+  ? `・観光客として。熱海の貸別荘に泊まった感想を、他店の口コミと同じく自然に書く
+・同行: ${sanensouCompanionRule}
+・「熱海の貸別荘」を1回入れる。選んだ良かった点は触れる（言い換え可）
+・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
+・強調表現（とても、すごく）: ${isFemale ? "使ってOK" : "あまり使わない"}
+${isFemale ? "・感謝の気持ちも表現OK" : ""}
+・Hardだけ（短く）: 温泉・バー・飲み・スタッフ接客・料金・必ず花火、未選択の花火/岩風呂/BBQ、朝日は書かない（気になった点に書いたときだけ残す）`
   : isSanensou
   ? `・業態は貸別荘での宿泊。バー・飲み屋・整体・古着屋・マリンツアーとは書かない
-・熱海への旅行・観光として。地元の滞在とは書かない。来店タイプは聞いていない
+・熱海への旅行・観光として。地元の滞在とは書かない
 ・同行: ${sanensouCompanionRule}
 ・本文に「男性」「女性」とは書かない
-・「熱海の貸別荘」を必ず1回入れる（言い換えて消さない。場所の呼び名であり、褒める文ではない）
-・${keywords.length ? "選んだ良かった点はそれぞれ本文で必ず1回触れる。" : "良かった点は選ばれていない。良かったことや再訪の誘いは足さない。"}選んでいない岩風呂・BBQ・デッキ・花火・朝日は、気になった点に無ければ書かない
-・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた、というその人の体験だけ書く。「必ず見える」「いつも見える」「毎晩」とは書かない。海上や小さめの花火まで見えたとは断定しない" : guestMentioned(concern, /花火/) ? "気になった点にある花火の話だけ残す。おすすめにはしない。「必ず」「毎晩」とは書かない" : "花火には触れない"}
-・朝日: ${keywords.includes("朝日が見えた") ? "この滞在で朝日が見えた、というその人の体験だけ書く。夕日・東側などの方角・毎朝・毎日・通年・必ず、とは書かない。海から毎日昇るとも書かない" : guestMentioned(concern, /朝日|朝陽/) ? "気になった点にある朝日の話だけ残す。おすすめにはしない" : "朝日・朝陽には触れない"}
-・岩風呂は温泉ではない。${keywords.includes("岩風呂がよかった") ? "選ばれているので岩風呂と書いてよい。眺め・広さ・くつろぎにも触れてよい。プライベートに限定しない" : guestMentioned(concern, /岩風呂/) ? "気になった点に岩風呂とある。その不満の意味を残す。褒めない" : "岩風呂とは書かない"}。温泉・露天風呂とは書かない
-・食事は出ていない。レストラン・朝食・夕食・料理が出る、とは書かない。${keywords.includes("デッキでBBQを楽しめた") ? "BBQは選ばれているので、デッキで自分たちでBBQしたと書く（バーベキューという漢字は使わずBBQと書く。食材の提供や料金・無料とは書かない）" : "BBQやデッキとは書かない"}
-・フロント接客もスタッフ対応も無い（セルフチェックイン）。スタッフ・フロント・接客とは書かない
-・駅まで徒歩・駅近・駅ちかとは書かない
-・料金・円・無料・営業時間は書かない
-・「3℃涼しい」とは断定しない
-・Wi-Fi・駐車場・星空・食事・スタッフは、選んだ点か気になった点に無ければ書かない。${sanensouSoftVoiceAllowed(rating) ? "静か・高台は選んだ点に合う言い回しならよい。" : "自然・静けさ・高台も、選んだ点か気になった点に無ければ書かない。"}
-・選んだ点だけ、次の語を入れる: ${sanensouHintLine || "（なし）"}
+・「熱海の貸別荘」を必ず1回入れる
+・${keywords.length ? "選んだ良かった点はそれぞれ本文で必ず1回触れる。" : "良かった点は選ばれていない。良かったことや再訪の誘いは足さない。"}選んでいない岩風呂・BBQ・デッキ・花火は、気になった点に無ければ書かない
+・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた体験だけ。「必ず」「毎晩」とは書かない" : guestMentioned(concern, /花火/) ? "気になった点の花火だけ残す" : "花火には触れない"}
+・朝日: ${guestMentioned(concern, /朝日|朝陽/) ? "気になった点の朝日だけ残す" : "朝日・朝陽には触れない"}
+・岩風呂は温泉ではない。${keywords.includes("岩風呂がよかった") ? "岩風呂と書いてよい" : guestMentioned(concern, /岩風呂/) ? "気になった点の岩風呂だけ" : "岩風呂とは書かない"}
+・${keywords.includes("デッキでBBQを楽しめた") ? "デッキでBBQ（バーベキューとは書かない）" : "BBQやデッキとは書かない"}
+・スタッフ・フロント・接客・駅近・料金・「3℃涼しい」は書かない
+・選んだ点の目安: ${sanensouHintLine || "（なし）"}
 ・感情語: ${isFemale ? "穏やかに" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK（1回まで）" : "あまり使わない"}
-・禁止語: 温泉、飲み、飲み放題、バー、ハシゴ酒、ダーツ、カラオケ、接客、スタッフ、フロント、料理が出る、駅ちか、料金、必ず花火、3℃涼しい
 ${sanensouJaPolicyLines(rating, concern, keywords)}`
   : `・${isLocal ? "地元民として。知ってることに驚かない。" : "観光客として。"}
 ・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
@@ -987,8 +989,7 @@ ${keywords.includes("DJ・LIVEイベントが楽しめた") ? `・LIVEの日に$
 ・山縁荘で一泊した
 ・熱海への旅行で山縁荘に泊まった
 ${keywords.includes("花火を宿から見られた") ? "・この日は宿から花火が見えた" : ""}
-${keywords.includes("朝日が見えた") ? "・この滞在では朝日が見えた" : ""}
-（飲み屋・バー・整体・古着・ツアーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」。選んでいない花火・岩風呂・BBQ・朝日は書かない）`
+（飲み屋・バーの書き出しは使わない。一人は「と泊まり」と書かない。夫婦は「夫婦で泊まりました」）`
   : `・${params.includeTime ? params.timeContext : "週末に"}${companion}と飲んだ
 ・コザで${companion}と遊んだ
 ・ハシゴ酒の締めに寄った
@@ -998,25 +999,21 @@ ${keywords.includes("朝日が見えた") ? "・この滞在では朝日が見�
 ・地元の飲み屋を探して
 （「${companion}に誘われて行った」は使うなら1回だけ。他を優先）`}
 
-${isSanensou
-  ? (sanensouSoftVoiceAllowed(rating)
-    ? `【締めのバリエーション】\n毎回違う締めで。例: 一文で終わる、また来たい、おすすめ、感想だけ、一言（良かった）など。型にハマらない。他店との優劣比較はしない。未確認の設備や未選択の花火・朝日は足さない。`
-    : `【締め】\n入力にない「また来たい」「おすすめ」で締めない。文は最後まで書く。`)
+${isSanensou && !sanensouSoftVoiceAllowed(rating)
+  ? `【締め】\n入力にない「また来たい」「おすすめ」で締めない。文は最後まで書く。`
   : `【締めのバリエーション】\n毎回違う締めで。例: 一文で終わる、また来たい、おすすめ、感想だけ、一言（良かった）など。型にハマらない。他店との優劣比較はしない。`}
 
 【禁止】
 ・同じ冒頭パターンを繰り返さない
 ・矛盾しない
 ・推しスタッフ欄に人名でない文言（例: みんな素敵、覚えてない）が入っている場合は、その文字列を文中で人名として使わず「スタッフ」とだけ表記すること
-${isSanensou
+${isSanensou && !sanensouSoftVoiceAllowed(rating)
   ? ""
   : `・${rating === 5 ? "星5なのでポジティブに（大袈裟すぎない）" : `星${rating}なので適度な評価に`}
 ${rating < 5 ? "・小さな不満を入れても良い" : ""}`}
 
-${isSanensou
-  ? (sanensouSoftVoiceAllowed(rating)
-    ? `【NGワード（使いすぎ注意・別表現で）】\n最高、素敵、また行く、楽しい時間、過ごした、ゆっくり、印象的 → 使うなら1回まで。ゆっくり→落ち着いて/のんびり、印象的→覚えてる/良かった、など言い換え可。未選択の花火・朝日・岩風呂・BBQや未確認のWi-Fi・駐車場は足さない。気になった点はやわらげない。`
-    : `【入力にない言葉】\n客が書いていない賛辞や不満は足さない。`)
+${isSanensou && !sanensouSoftVoiceAllowed(rating)
+  ? `【入力にない言葉】\n客が書いていない賛辞や不満は足さない。`
   : `【NGワード（使いすぎ注意・別表現で）】\n最高、素敵、また行く、楽しい時間、過ごした、ゆっくり、印象的 → 使うなら1回まで。ゆっくり→落ち着いて/のんびり、印象的→覚えてる/良かった、など言い換え可。`}
 
 自然で毎回違う構成の口コミを書いてください。`;
@@ -1037,8 +1034,8 @@ ${isSanensou
       messages: [
         {
           role: "system",
-          content: isSanensou
-            ? `あなたは普通の人間で、熱海の貸別荘「山縁荘」に泊まった客です。Googleマップに短い口コミを日本語だけで、自分らしく自由に書きます。必ず「熱海の貸別荘」を入れ、文は最後まで書きます。業態は宿泊です。バー・飲み・温泉・スタッフ接客・料金・必ず見える花火は書きません。未選択の花火・朝日・岩風呂・BBQは足しません。気になった点はやわらげません。`
+          content: isSanensou && !sanensouSoftVoiceAllowed(rating)
+            ? `あなたは熱海の貸別荘「山縁荘」に泊まった客です。Googleマップの短い口コミを日本語だけで書きます。必ず「熱海の貸別荘」を入れ、文は最後まで書きます。業態は宿泊です。バー・飲み・温泉・スタッフ接客・料金・必ず見える花火は書きません。未選択の花火・朝日・岩風呂・BBQは足しません。客が書いていない賛辞や不満は足しません。気になった点はやわらげません。`
             : `あなたは普通の人間です。Googleマップに短い口コミを書いています。決まった型や構造はありません。自分らしく、自由に書いてください。`
         },
         {
@@ -1048,7 +1045,7 @@ ${isSanensou
       ],
       // Soft lock: do not drop sanensou temperature below other stores (see test-sanensou-policy)
       temperature: 0.95,
-      max_tokens: isSanensou ? 700 : 300,
+      max_tokens: 300,
       top_p: 0.95,
       frequency_penalty: 0.4, // 繰り返し抑制
       presence_penalty: 0.4,  // 新表現促進
