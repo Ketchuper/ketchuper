@@ -140,7 +140,8 @@ export async function generateReview(
   language: string = "ja",
   clientId: string = "default", // クライアント側から送られる一意のID
   storeId: string = "barvel-koza", // 店舗ID（デフォルトはBARVEL）
-  concern: string = ""
+  concern: string = "",
+  ageBand: string = ""
 ) {
   // 店舗によって文脈を変更
   const isCebuOcto = storeId === "cebuocto";
@@ -207,8 +208,18 @@ export async function generateReview(
     isSanensou ? { matchTensionToRating: true } : undefined
   );
   if (isSanensou) {
+    const sanensouFemale = gender === "女性";
     if (rating <= 3) params.emojiCount = 0;
     else if (rating === 4) params.emojiCount = Math.min(params.emojiCount, 1);
+    // 年齢帯は本文に出さない。口調だけ合わせる（40代以降は若者口調・絵文字を抑える）
+    if (ageBand === "40代" || ageBand === "50代以上") {
+      params.emojiCount = Math.min(params.emojiCount, sanensouFemale ? 1 : 0);
+      params.intensifierFrequency = Math.min(params.intensifierFrequency, sanensouFemale ? 0.35 : 0.2);
+      params.emotionWordRatio = Math.min(params.emotionWordRatio, sanensouFemale ? 0.1 : 0.05);
+    } else if (ageBand === "30代") {
+      params.emojiCount = Math.min(params.emojiCount, sanensouFemale ? 2 : 1);
+      params.intensifierFrequency = Math.min(params.intensifierFrequency, sanensouFemale ? 0.5 : 0.25);
+    }
   }
 
   console.log(`🎲 Generated params:`, params);
@@ -551,11 +562,23 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
       : isSanensou && sanensouSoftVoiceAllowed(rating)
       ? `【STRICT RULES】
 1. **Write a COMPLETE review** like other stores — natural Google Maps English
-2. **Length: about 100-160 characters. Past tense. 0-1 emoji**
+2. **Length: about 100-160 characters. Past tense. ${ageBand === "40代" || ageBand === "50代以上" ? "0 emoji preferred" : "0-1 emoji"}**
 3. **You stayed at a private villa in Atami.** Include "private villa in Atami" once. Cover the selected points
 4. **${companion === "一人" ? "Stayed on my own" : companion === "夫婦" ? "Stayed as a couple" : companion === "恋人" ? "Stayed with my partner" : `Stayed with ${companionText}`}**
 5. **Genre guard (one line, same role as Mimosa's "not a bar"):** this is a villa stay, not a hot spring and not a bar
-6. **End with a light closing** ("Coming back!", "Highly recommend!")`
+6. **Tone:** ${
+          ageBand === "50代以上"
+            ? "calm mature adult voice; avoid youthful slang"
+            : ageBand === "40代"
+              ? "settled adult voice; not chatty teen tone"
+              : ageBand === "30代"
+                ? "natural adult; keep youthful slang light"
+                : ageBand === "20代"
+                  ? "casual 20s OK but do not overdo it"
+                  : "natural adult voice"
+        }
+7. **Never write age, age band, or "in my 40s" etc. Tone-only.**
+8. **End with a light closing** ("Coming back!", "Highly recommend!")`
       : isSanensou
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
@@ -571,7 +594,7 @@ ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (kee
 11. **Rock bath is not a hot spring.** ${keywords.includes("岩風呂がよかった") ? "You may mention the rock bath." : guestMentioned(concern, /岩風呂|rock bath/i) ? "Keep the rock-bath concern only." : "Do NOT mention a rock bath."}
 12. **Sunrise:** ${guestMentioned(concern, /朝日|朝陽|sunrise/i) ? "Keep only what the guest wrote." : "Do NOT mention sunrise (not a survey option)."}
 13. **${companion === "一人" ? "Stayed on my own. NEVER 'with solo'." : companion === "夫婦" ? "Stayed as a couple. NEVER 'with couple'." : companion === "恋人" ? "Stayed with my partner." : `Mention staying with ${companionText}.`}**
-14. **Do not state gender. Do not invent Wi-Fi, parking, starry sky, quietness, hillside, meals, or check-in unless in the guest input**
+14. **Do not state gender or age/age band. Do not invent Wi-Fi, parking, starry sky, quietness, hillside, meals, or check-in unless in the guest input**
 15. **Activity is a villa stay, never a bar**`
       : `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
@@ -861,7 +884,22 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
     : `${params.includeTime ? params.timeContext : ""}${companion}と${storeSpecificSettings.activityType}に行きました。`;
 
   const sanensouSoft = isSanensou && sanensouSoftVoiceAllowed(rating);
-  const prompt = `あなたは${isSanensou ? `${isFemale ? "20代後半の女性" : "20代後半の男性"}で、熱海の貸別荘に泊まった客` : isFemale ? "20代後半の女性" : "20代後半の男性"}。${storeSpecificSettings.locationContext}。Googleマップに口コミを書いています。
+  const sanensouAgeTone =
+    ageBand === "50代以上"
+      ? "落ち着いた大人の口調。丁寧めでよい。若者言葉（んだけど／ちゃった／うっとりしちゃった）や絵文字の多用は避ける"
+      : ageBand === "40代"
+        ? "40代らしい落ち着いた口調。んだけど／ちゃった／しちゃいました系の若い言い回しは避ける"
+        : ageBand === "30代"
+          ? "自然で少し落ち着いた口調。子どもっぽい言い回しは控えめに"
+          : ageBand === "20代"
+            ? "20代らしいカジュアルさはあってよい。ただし盛りすぎない"
+            : "自然な大人の口調";
+  const personaLine = isSanensou
+    ? `${isFemale ? "女性" : "男性"}で、熱海の貸別荘に泊まった客`
+    : isFemale
+      ? "20代後半の女性"
+      : "20代後半の男性";
+  const prompt = `あなたは${personaLine}。${storeSpecificSettings.locationContext}。Googleマップに口コミを書いています。
 
 【訪問内容】
 ${kinmaqVisitLine}
@@ -873,7 +911,9 @@ ${isCebuOcto ? "・日本人スタッフの気配り" : ""}
 
 【書き方の特徴】
 ${isFemale 
-  ? `感情を素直に表現。${isKinmaqYokodai ? "施術後の安心感や身体の軽さを控えめに伝える。" : isSanensou ? "泊まった感想を楽しかった気持ちとして伝える。" : "楽しかった気持ちを伝える。"}絵文字${isKinmaqYokodai ? "は0〜1個まで" : `${params.emojiCount}個程度使ってOK`}${isCebuOcto ? "（🌊🚤✨📸などがおすすめ）" : isMimosaKoza ? "（🎵👕など可。飲酒系は避ける）" : isKinmaqYokodai ? "（飲酒・パーティー系は禁止）" : isSanensou ? "（🏡🌿✨など可。飲酒系は禁止）" : ""}。`
+  ? `${isSanensou && (ageBand === "40代" || ageBand === "50代以上")
+      ? "穏やかに感想を伝える。若者っぽい口調や絵文字の多用は避ける。"
+      : `感情を素直に表現。${isKinmaqYokodai ? "施術後の安心感や身体の軽さを控えめに伝える。" : isSanensou ? "泊まった感想を楽しかった気持ちとして伝える。" : "楽しかった気持ちを伝える。"}`}${isSanensou && (ageBand === "40代" || ageBand === "50代以上") ? `絵文字は${params.emojiCount > 0 ? "多くても1個" : "使わない"}。` : `絵文字${isKinmaqYokodai ? "は0〜1個まで" : `${params.emojiCount}個程度使ってOK`}${isCebuOcto ? "（🌊🚤✨📸などがおすすめ）" : isMimosaKoza ? "（🎵👕など可。飲酒系は避ける）" : isKinmaqYokodai ? "（飲酒・パーティー系は禁止）" : isSanensou ? "（🏡🌿✨など可。飲酒系は禁止）" : ""}。`}`
   : `事実を淡々と伝える。絵文字は${params.emojiCount > 0 ? "1個まで" : "使わない"}。落ち着いた表現。`}
 ${isCebuOcto || isKinmaqYokodai ? `\nテンション: ${storeSpecificSettings.mood}` : ""}
 
@@ -924,8 +964,10 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・業態は貸別荘での宿泊。温泉やバー・飲み屋とは書かない
 ・同行: ${sanensouCompanionRule}
 ・「熱海の貸別荘」を1回入れる。選んだ良かった点は触れる（言い換え可）
-・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
-・強調表現（とても、すごく）: ${isFemale ? "使ってOK" : "あまり使わない"}
+・口調: ${sanensouAgeTone}
+・年齢・○代・歳は本文に絶対書かない（口調合わせ専用）
+・感情語: ${isFemale ? (ageBand === "40代" || ageBand === "50代以上" ? "穏やかに" : "感情を込めて") : "控えめに"}
+・強調表現（とても、すごく）: ${isFemale ? (ageBand === "40代" || ageBand === "50代以上" ? "控えめに" : "使ってOK") : "あまり使わない"}
 ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・締めは「また泊まりたい」など自然でよい`
   : isSanensou
@@ -933,6 +975,8 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・熱海への旅行・観光として。地元の滞在とは書かない
 ・同行: ${sanensouCompanionRule}
 ・本文に「男性」「女性」とは書かない
+・年齢・○代・歳は本文に絶対書かない（口調合わせ専用）
+・口調: ${sanensouAgeTone}
 ・「熱海の貸別荘」を必ず1回入れる
 ・${keywords.length ? "選んだ良かった点はそれぞれ本文で必ず1回触れる。" : "良かった点は選ばれていない。良かったことや再訪の誘いは足さない。"}選んでいない岩風呂・BBQ・デッキ・花火は、気になった点に無ければ書かない
 ・花火: ${keywords.includes("花火を宿から見られた") ? "この滞在で宿から花火が見えた体験だけ。「必ず」「毎晩」とは書かない" : guestMentioned(concern, /花火/) ? "気になった点の花火だけ残す" : "花火には触れない"}

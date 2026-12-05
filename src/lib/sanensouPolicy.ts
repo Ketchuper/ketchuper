@@ -182,6 +182,9 @@ export function sanensouDraftIssues(input: SanensouDraftInput): string[] {
     issues.push("forbidden");
   }
   if (/男性|女性/.test(text)) issues.push("gender");
+  if (/[0-9０-９]+歳|[0-9０-９]+代|二十代|三十代|四十代|五十代|六十代|\bin my (twenties|thirties|forties|fifties)\b|\b\d0s\b/i.test(text)) {
+    issues.push("age-mentioned");
+  }
   if (companion === "一人" && /一人と|ひとりと|with solo/i.test(text)) issues.push("solo-with");
   if (companion === "夫婦" && /夫婦と|with (a )?couple/i.test(text)) issues.push("couple-with");
   if (/恋人、夫婦|夫婦、恋人/.test(text)) issues.push("couple-listed-with-partner");

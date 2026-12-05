@@ -36,13 +36,14 @@ export default function StoreReviewBooster() {
   
   const [storeConfig, setStoreConfig] = useState<StoreConfig | null>(null);
   const [language, setLanguage] = useState<"ja" | "en">("ja");
-  const [rating, setRating] = useState(storeId === "sanensou" ? 0 : 5);
+  const [rating, setRating] = useState(5);
   const [concern, setConcern] = useState("");
   const loadedStore = useRef<string | null>(null);
   const [keywords, setKeywords] = useState<string[]>([]);
   const [staff, setStaff] = useState("");
   const [companion, setCompanion] = useState("");
   const [gender, setGender] = useState("");
+  const [ageBand, setAgeBand] = useState("");
   const [visitType, setVisitType] = useState("");
   const [review, setReview] = useState("");
   const [loading, setLoading] = useState(false);
@@ -60,20 +61,16 @@ export default function StoreReviewBooster() {
     }
     
     setStoreConfig(config);
-    if (storeId === "sanensou") {
-      if (loadedStore.current !== storeId) {
-        loadedStore.current = storeId;
-        setRating(0);
-        setConcern("");
-        setKeywords([]);
-        setReview("");
-      }
-    } else {
-      setRating(config.features.rating.default);
+    setRating(config.features.rating.default);
+    if (storeId === "sanensou" && loadedStore.current !== storeId) {
+      loadedStore.current = storeId;
+      setConcern("");
+      setKeywords([]);
+      setReview("");
     }
     
     // デフォルト値を設定（kinmaq-yokodai のみ Toggle の value に合わせ ja キー固定。他店は従来どおり）
-    const useJaKeys = storeId === "kinmaq-yokodai";
+    const useJaKeys = storeId === "kinmaq-yokodai" || storeId === "sanensou";
     const pick = (opts: { ja: string[]; en: string[] }) =>
       (useJaKeys ? opts.ja[0] : opts[language][0]) || "";
     if (config.features.companion.enabled) {
@@ -81,6 +78,11 @@ export default function StoreReviewBooster() {
     }
     if (config.features.gender.enabled) {
       setGender(pick(config.features.gender.options));
+    }
+    if (config.features.ageBand?.enabled) {
+      setAgeBand(pick(config.features.ageBand.options));
+    } else {
+      setAgeBand("");
     }
     if (config.features.visitType.enabled) {
       setVisitType(pick(config.features.visitType.options));
@@ -115,7 +117,8 @@ export default function StoreReviewBooster() {
         language,
         clientId,
         storeId,
-        storeId === "sanensou" ? concern : ""
+        storeId === "sanensou" && rating <= 3 ? concern : "",
+        storeId === "sanensou" ? ageBand : ""
       );
       setReview(text);
       
@@ -361,6 +364,7 @@ export default function StoreReviewBooster() {
               const L = {
                 rating: labels?.rating?.[language] ?? (language === "ja" ? "評価 ⭐" : "Rating ⭐"),
                 gender: labels?.gender?.[language] ?? (language === "ja" ? "ご本人は？ 👤" : "You are? 👤"),
+                ageBand: labels?.ageBand?.[language] ?? (language === "ja" ? "年代（口コミには出ません）" : "Age range (not written in the review)"),
                 visitType: labels?.visitType?.[language] ?? (language === "ja" ? "どんな来店でしたか？ 🚶" : "What brought you in? 🚶"),
                 keywords: labels?.keywords?.[language] ?? (language === "ja" ? "良かったポイント 🎯" : "What You Enjoyed 🎯"),
                 companion: labels?.companion?.[language] ?? (language === "ja" ? "誰と来ましたか？ 👥" : "Who did you come with? 👥"),
@@ -387,6 +391,7 @@ export default function StoreReviewBooster() {
                           if (isVilla && star !== rating) {
                             setReview("");
                             setCopied(false);
+                            if (star >= 4) setConcern("");
                           }
                           setRating(star);
                         }}
@@ -419,6 +424,26 @@ export default function StoreReviewBooster() {
                 </section>
               );
 
+              const ageBandSection = storeConfig.features.ageBand?.enabled && (
+                <section key="ageBand" className="space-y-2">
+                  <h2 className={sectionTitle}>{L.ageBand}</h2>
+                  <p className={isVilla ? "text-sm text-[#66716d]" : "text-xs text-gray-400"}>
+                    {language === "ja"
+                      ? "文章の雰囲気合わせ用です。口コミ本文には年齢を書きません。"
+                      : "Used only for tone. Age is never written into the review."}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <ToggleGroup type="single" value={ageBand} onValueChange={(value) => value && setAgeBand(value)} className="contents">
+                      {storeConfig.features.ageBand.options[language].map((option, index) => (
+                        <ToggleGroupItem key={index} value={storeConfig.features.ageBand!.options.ja[index]} className={toggleClass}>
+                          {option}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </section>
+              );
+
               const visitTypeSection = storeConfig.features.visitType.enabled && (
                 <section key="visitType" className="space-y-2">
                   <h2 className={sectionTitle}>{L.visitType}</h2>
@@ -434,7 +459,7 @@ export default function StoreReviewBooster() {
                 </section>
               );
 
-              const concernSection = isVilla && (
+              const concernSection = isVilla && rating <= 3 && (
                 <section key="concern" className="space-y-2">
                   <h2 className={sectionTitle}>
                     {language === "ja" ? "気になった点（任意）" : "Anything that could be better (optional)"}
@@ -495,7 +520,7 @@ export default function StoreReviewBooster() {
               );
 
               return isVilla
-                ? [ratingSection, genderSection, concernSection, keywordsSection, companionSection]
+                ? [ratingSection, genderSection, ageBandSection, concernSection, keywordsSection, companionSection]
                 : clinicOrder
                 ? [ratingSection, genderSection, keywordsSection, visitTypeSection, companionSection, staffSection]
                 : [ratingSection, genderSection, visitTypeSection, keywordsSection, companionSection, staffSection];

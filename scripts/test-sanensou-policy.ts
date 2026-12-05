@@ -171,7 +171,7 @@ const page = readFileSync(join(root, "src/app/[storeId]/page.tsx"), "utf8");
 const stores = readFileSync(join(root, "src/config/stores.ts"), "utf8");
 const actions = readFileSync(join(root, "src/app/actions.ts"), "utf8");
 const sanensou = stores.slice(stores.indexOf('"sanensou": {'), stores.indexOf("// マスターテンプレート"));
-check("sanensou rating default is 0", /rating:\s*\{[^}]*default:\s*0/.test(sanensou));
+check("sanensou rating default is 5", /rating:\s*\{[^}]*default:\s*5/.test(sanensou));
 check("sanensou direct contact starts off", sanensou.includes("directContact") && /lineUrl:\s*""/.test(sanensou));
 check("page offers a skip-to-Google link", page.includes("とばしてGoogleで書く"));
 check("page renames the draft button", page.includes("下書きを作る"));
@@ -194,6 +194,24 @@ check(
   actions.includes("業態は貸別荘での宿泊。温泉やバー・飲み屋とは書かない")
 );
 check("soft lock: logo uses /rb/ path for maplabo proxy", /logoPath:\s*"\/rb\/sanensou-logo\.png"/.test(sanensou));
+check("ageBand feature enabled for sanensou", /ageBand:\s*\{\s*enabled:\s*true/.test(sanensou));
+check("ageBand label says not written in review", sanensou.includes("年代（口コミには出ません）"));
+check("page shows concern only when rating <= 3", page.includes("isVilla && rating <= 3"));
+check("page clears concern on star >= 4", page.includes("if (star >= 4) setConcern(\"\")"));
+check("page passes ageBand only for sanensou", page.includes('storeId === "sanensou" ? ageBand : ""'));
+check("actions Soft JA forbids writing age in body", actions.includes("年齢・○代・歳は本文に絶対書かない"));
+check("actions Soft JA has age tone line", actions.includes("口調: ${sanensouAgeTone}"));
+const policySrc = readFileSync(join(root, "src/lib/sanensouPolicy.ts"), "utf8");
+check("policy rejects age in draft text", policySrc.includes("age-mentioned"));
+
+check(
+  "policy: age in body fails",
+  sanensouReviewOk("熱海の貸別荘に40代夫婦で泊まりました。景色がよかった。", "ja", ["景色・夜景がよかった"], "夫婦", "", 5) === false
+);
+check(
+  "policy: age-free body still passes",
+  sanensouReviewOk("熱海の貸別荘に泊まりました。景色がよかった。また行きたいです。", "ja", ["景色・夜景がよかった"], "夫婦", "", 5)
+);
 
 const softHuman = "熱海の貸別荘に夫婦で泊まりました。景色と夜景がとてもよかったです。また来たいです。";
 check(

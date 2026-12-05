@@ -44,6 +44,14 @@ export interface StoreFeatures {
     enabled: boolean;
     default: number;
   };
+  /** 生成ペルソナ用。本文には出さない。未設定の店は非表示。 */
+  ageBand?: {
+    enabled: boolean;
+    options: {
+      ja: string[];
+      en: string[];
+    };
+  };
 }
 
 export interface StoreConfig {
@@ -75,6 +83,7 @@ export interface StoreConfig {
   sectionLabels?: {
     rating?: { ja: string; en: string };
     gender?: { ja: string; en: string };
+    ageBand?: { ja: string; en: string };
     visitType?: { ja: string; en: string };
     keywords?: { ja: string; en: string };
     companion?: { ja: string; en: string };
@@ -630,6 +639,13 @@ export const stores: Record<string, StoreConfig> = {
           en: ["Male", "Female"],
         },
       },
+      ageBand: {
+        enabled: true,
+        options: {
+          ja: ["20代", "30代", "40代", "50代以上"],
+          en: ["20s", "30s", "40s", "50+"],
+        },
+      },
       visitType: {
         enabled: false,
         options: {
@@ -646,7 +662,14 @@ export const stores: Record<string, StoreConfig> = {
       },
       rating: {
         enabled: true,
-        default: 0,
+        default: 5,
+      },
+    },
+
+    sectionLabels: {
+      ageBand: {
+        ja: "年代（口コミには出ません）",
+        en: "Age range (not written in the review)",
       },
     },
 
