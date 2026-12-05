@@ -667,6 +667,8 @@ export const stores: Record<string, StoreConfig> = {
     },
 
     sectionLabels: {
+      rating: { ja: "評価", en: "Rating" },
+      gender: { ja: "ご本人", en: "About you" },
       ageBand: {
         ja: "年代（任意）",
         en: "Age range (optional)",
@@ -674,6 +676,10 @@ export const stores: Record<string, StoreConfig> = {
       keywords: {
         ja: "良かったポイント（複数選択OK）",
         en: "What went well (select all that apply)",
+      },
+      companion: {
+        ja: "どなたと泊まりましたか？",
+        en: "Who did you stay with?",
       },
     },
 

@@ -175,6 +175,8 @@ check("sanensou rating default is 5", /rating:\s*\{[^}]*default:\s*5/.test(sanen
 check("sanensou direct contact starts off", sanensou.includes("directContact") && /lineUrl:\s*""/.test(sanensou));
 check("page offers a skip-to-Google link", page.includes("とばしてGoogleで書く"));
 check("page renames the draft button", page.includes("下書きを作る"));
+check("page primary result CTA copies and opens Google", page.includes("コピーしてGoogleマップを開く") && page.includes("handleCopyAndOpenGoogle"));
+check("page result steps explain paste on Google", page.includes("1. コピー → 2. Googleで星を選ぶ → 3. 入力欄を長押しして貼り付け"));
 check(
   "page greets POP visitors with purpose copy",
   page.includes("口コミの下書きをつくるページです") &&
@@ -184,8 +186,10 @@ check(
   "keywords label carries multi-select hint once",
   sanensou.includes("良かったポイント（複数選択OK）") && !sanensou.includes("当てはまるものをいくつでも選べます")
 );
+check("villa labels drop emoji and use lodging copy", sanensou.includes('rating: { ja: "評価"') && sanensou.includes("どなたと泊まりましたか？") && sanensou.includes('gender: { ja: "ご本人"'));
+check("villa section titles use dark readable color", page.includes('text-[#052424]"'));
 check("page has the optional concern field", page.includes("気になった点（任意）") && page.includes("Anything that could be better (optional)"));
-check("villa google is not gated on copy", page.includes("disabled={isVilla ? false : !copied}"));
+check("villa google opens after copy in one action", page.includes("handleCopyAndOpenGoogle") && page.includes("disabled={!copied}"));
 check("other stores still require keywords before generate", page.includes("storeConfig.features.keywords.enabled && keywords.length === 0"));
 check("actions still has the other-store rating line", actions.includes("星5なのでポジティブに（大袈裟すぎない）"));
 check("actions still has the other-store complaint line", actions.includes("小さな不満を入れても良い"));

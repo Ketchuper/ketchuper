@@ -154,34 +154,37 @@ export default function StoreReviewBooster() {
   };
 
   // コピー専用関数
-  const handleCopy = async () => {
-    let copySuccess = false;
-    
+  const copyReviewText = async () => {
     try {
       await navigator.clipboard.writeText(review);
-      copySuccess = true;
-    } catch (err) {
-      const textArea = document.createElement('textarea');
+      return true;
+    } catch {
+      const textArea = document.createElement("textarea");
       textArea.value = review;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-999999px';
-      textArea.style.top = '-999999px';
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
       document.body.appendChild(textArea);
       textArea.focus();
       textArea.select();
+      let ok = false;
       try {
-        copySuccess = document.execCommand('copy');
+        ok = document.execCommand("copy");
       } catch (err2) {
-        console.error('コピー失敗:', err2);
+        console.error("コピー失敗:", err2);
       }
       document.body.removeChild(textArea);
+      return ok;
     }
-    
+  };
+
+  const handleCopy = async () => {
+    const copySuccess = await copyReviewText();
     if (copySuccess) {
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     } else {
-      const msg = language === "ja" 
+      const msg = language === "ja"
         ? "⚠️ コピーに失敗しました。\n\n上のテキストを長押しして手動でコピーしてください。"
         : "⚠️ Copy failed.\n\nPlease long press the text above to copy manually.";
       alert(msg);
@@ -193,6 +196,20 @@ export default function StoreReviewBooster() {
     if (storeConfig) {
       window.open(storeConfig.googleMapsUrl, "_blank");
     }
+  };
+
+  const handleCopyAndOpenGoogle = async () => {
+    const copySuccess = await copyReviewText();
+    if (copySuccess) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+      handleOpenGoogleMaps();
+      return;
+    }
+    const msg = language === "ja"
+      ? "⚠️ コピーに失敗しました。\n\n上のテキストを長押しして手動でコピーしてから、Googleを開いてください。"
+      : "⚠️ Copy failed.\n\nPlease long press the text above to copy, then open Google.";
+    alert(msg);
   };
 
   const handleDirectContact = () => {
@@ -344,8 +361,8 @@ export default function StoreReviewBooster() {
         .villa-cta,
         .villa-cta:disabled {
           background: #002627 !important;
-          color: #d8edee !important;
-          box-shadow: none !important;
+          color: #f7ffff !important;
+          box-shadow: 0 10px 24px rgba(0, 38, 39, 0.28) !important;
           opacity: 1 !important;
         }
       `}</style>
@@ -381,7 +398,7 @@ export default function StoreReviewBooster() {
               };
               const clinicOrder = storeId === "kinmaq-yokodai";
               const sectionTitle = isVilla
-                ? "text-[1.35rem] font-medium leading-tight tracking-tight text-[#f7ffff]"
+                ? "text-[1.35rem] font-medium leading-tight tracking-tight text-[#052424]"
                 : "text-sm font-bold text-gray-300 uppercase tracking-wide";
               const toggleClass = isVilla
                 ? "villa-chip w-full min-h-[52px] min-w-0 shrink flex items-center justify-center text-center !h-auto !whitespace-normal leading-snug !rounded-full !border-0 !shadow-none px-3.5 py-2.5 text-[15px] font-medium"
@@ -536,10 +553,10 @@ export default function StoreReviewBooster() {
           onClick={handleGenerate} 
           disabled={loading || (isVilla ? rating < 1 : (storeConfig.features.keywords.enabled && keywords.length === 0))}
           className={isVilla
-            ? "villa-cta w-full mt-1 h-14 rounded-full text-base font-medium shadow-none"
+            ? "villa-cta w-full mt-1 h-14 rounded-full text-base font-semibold"
             : "w-full py-8 text-xl font-black rounded-2xl mt-6 transition-all active:scale-95 disabled:opacity-50 text-white shadow-lg"}
           style={isVilla
-            ? { background: "#002627", color: "#d8edee", boxShadow: "none" }
+            ? { background: "#002627", color: "#f7ffff" }
             : {
             background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})`,
             boxShadow: `0 0 20px ${storeConfig.theme.primaryColor}80`
@@ -552,12 +569,12 @@ export default function StoreReviewBooster() {
         </Button>
 
         {isVilla && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col items-center gap-2 pt-1">
             <button
               type="button"
               onClick={handleOpenGoogleMaps}
-              className="h-12 w-full rounded-full text-base font-medium"
-              style={{ background: "#f6fcf8", color: "#052424" }}
+              className="text-[15px] font-medium underline-offset-4 hover:underline"
+              style={{ color: "#3f4f4a" }}
             >
               {language === "ja" ? "とばしてGoogleで書く" : "Skip and write on Google"}
             </button>
@@ -565,8 +582,8 @@ export default function StoreReviewBooster() {
               <button
                 type="button"
                 onClick={handleDirectContact}
-                className="h-12 w-full rounded-full text-base font-medium"
-                style={{ background: "#d3dcd8", color: "#052424" }}
+                className="text-[15px] font-medium underline-offset-4 hover:underline"
+                style={{ color: "#3f4f4a" }}
               >
                 {language === "ja" ? "お店に直接伝える" : "Tell the place directly"}
               </button>
@@ -588,37 +605,61 @@ export default function StoreReviewBooster() {
                 : `bg-black/30 border text-white min-h-[100px] text-sm leading-relaxed p-3 rounded-xl outline-none focus:ring-2 ${isCebuocto ? "border-teal-500/20 focus:ring-teal-500" : "border-gray-700 focus:ring-cyan-500"}`}
             />
             <div className={isVilla
-              ? "rounded-full px-4 py-2.5 text-sm text-[#66716d]"
+              ? "rounded-2xl px-4 py-3 text-[14px] leading-relaxed text-[#3f4f4a]"
               : `rounded-xl p-2.5 text-xs ${isCebuocto ? "bg-teal-500/10 border border-teal-500/30 text-gray-300" : "bg-cyan-500/10 border border-cyan-500/30 text-gray-300"}`}
               style={isVilla ? { background: "#d3dcd8" } : undefined}
             >
               {isVilla
-                ? (language === "ja" ? "下書きは直せます。コピーは任意です。" : "You can edit the draft. Copying is optional.")
+                ? (language === "ja"
+                  ? "1. コピー → 2. Googleで星を選ぶ → 3. 入力欄を長押しして貼り付け"
+                  : "1. Copy → 2. Pick stars on Google → 3. Long-press the box and paste")
                 : (language === "ja" ? "①コピー → ②Googleマップで投稿 → ③ペースト" : "①Copy → ②Open Google Maps → ③Paste")}
             </div>
             <div className="grid grid-cols-1 gap-3">
-              <Button
-                onClick={handleCopy}
-                className={isVilla
-                  ? "w-full h-12 rounded-full text-base font-medium shadow-none"
-                  : `w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-green-600 text-white" : "text-white"}`}
-                style={isVilla
-                  ? { background: copied ? "#a8d551" : "#002627", color: copied ? "#052424" : "#d8edee", boxShadow: "none" }
-                  : copied ? undefined : { background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})` }}
-              >
-                {copied ? <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "✅ コピー完了" : "✅ Copied"}</> : <><Copy className="mr-2 h-5 w-5 inline" />{isVilla ? (language === "ja" ? "コピー" : "Copy") : (language === "ja" ? "① コピー 📋" : "① Copy 📋")}</>}
-              </Button>
-              <Button onClick={handleOpenGoogleMaps} disabled={isVilla ? false : !copied} className={isVilla
-                ? "w-full h-12 rounded-full text-base font-medium shadow-none"
-                : `w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-white text-slate-800 hover:bg-gray-100" : "bg-gray-700 text-gray-400 cursor-not-allowed"}`}
-                style={isVilla ? { background: "#f6fcf8", color: "#052424", boxShadow: "none" } : undefined}
-              >
-                <ExternalLink className="mr-2 h-5 w-5" /> {isVilla ? (language === "ja" ? "Googleで書く" : "Write on Google") : (language === "ja" ? "② Googleマップで投稿 🚀" : "② Post on Google Maps 🚀")}
-              </Button>
-              {isVilla && directContactVisible(storeConfig.directContact) && (
-                <Button type="button" onClick={handleDirectContact} className="h-12 w-full rounded-full text-base font-medium shadow-none" style={{ background: "#d3dcd8", color: "#052424" }}>
-                  {language === "ja" ? "お店に直接伝える" : "Tell the place directly"}
-                </Button>
+              {isVilla ? (
+                <>
+                  <Button
+                    onClick={handleCopyAndOpenGoogle}
+                    className="villa-cta w-full h-14 rounded-full text-base font-semibold"
+                    style={{ background: copied ? "#a8d551" : "#002627", color: copied ? "#052424" : "#f7ffff" }}
+                  >
+                    <ExternalLink className="mr-2 h-5 w-5" />
+                    {copied
+                      ? (language === "ja" ? "コピー済み・Googleを開きました" : "Copied · Google opened")
+                      : (language === "ja" ? "コピーしてGoogleマップを開く" : "Copy and open Google Maps")}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="text-[15px] font-medium underline-offset-4 hover:underline"
+                    style={{ color: "#3f4f4a" }}
+                  >
+                    {language === "ja" ? "コピーだけする" : "Copy only"}
+                  </button>
+                  {directContactVisible(storeConfig.directContact) && (
+                    <button
+                      type="button"
+                      onClick={handleDirectContact}
+                      className="text-[15px] font-medium underline-offset-4 hover:underline"
+                      style={{ color: "#3f4f4a" }}
+                    >
+                      {language === "ja" ? "お店に直接伝える" : "Tell the place directly"}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Button
+                    onClick={handleCopy}
+                    className={`w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-green-600 text-white" : "text-white"}`}
+                    style={copied ? undefined : { background: `linear-gradient(to right, ${storeConfig.theme.primaryColor}, ${storeConfig.theme.secondaryColor})` }}
+                  >
+                    {copied ? <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "✅ コピー完了" : "✅ Copied"}</> : <><Copy className="mr-2 h-5 w-5 inline" />{language === "ja" ? "① コピー 📋" : "① Copy 📋"}</>}
+                  </Button>
+                  <Button onClick={handleOpenGoogleMaps} disabled={!copied} className={`w-full py-6 text-lg font-bold rounded-xl shadow-lg ${copied ? "bg-white text-slate-800 hover:bg-gray-100" : "bg-gray-700 text-gray-400 cursor-not-allowed"}`}>
+                    <ExternalLink className="mr-2 h-5 w-5" /> {language === "ja" ? "② Googleマップで投稿 🚀" : "② Post on Google Maps 🚀"}
+                  </Button>
+                </>
               )}
             </div>
           </Card>
