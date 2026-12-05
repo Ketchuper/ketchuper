@@ -550,13 +550,12 @@ ${hasStaff ? `13. **You may thank ${staffMentionEn} lightly**` : "13. **Do not i
 ${hasStaff ? `11. **Thank or shout out ${staffMentionEn}** for help or vibe (keep it natural)` : ""}`
       : isSanensou && sanensouSoftVoiceAllowed(rating)
       ? `【STRICT RULES】
-1. **Write a COMPLETE review** in natural Google Maps English (same free style as other stores)
-2. **Length: about 100-160 characters**
-3. **Warm lodging-guest tone. Past tense. 0-1 emoji** (no alcohol emojis)
-4. **Include "private villa in Atami" once** (any capitalization). Cover selected points
-5. **${companion === "一人" ? "Stayed on my own (never 'with solo')" : companion === "夫婦" ? "Stayed as a couple (never 'with couple')" : companion === "恋人" ? "Stayed with my partner" : `Stayed with ${companionText}`}**
-6. **Hard only:** no onsen/hot spring, bar, drinks, staff, prices, guaranteed fireworks; no unselected fireworks/rock bath/BBQ; no sunrise unless in the guest concern
-7. **End with a light closing** ("Coming back!", "Highly recommend!")`
+1. **Write a COMPLETE review** like other stores — natural Google Maps English
+2. **Length: about 100-160 characters. Past tense. 0-1 emoji**
+3. **You stayed at a private villa in Atami.** Include "private villa in Atami" once. Cover the selected points
+4. **${companion === "一人" ? "Stayed on my own" : companion === "夫婦" ? "Stayed as a couple" : companion === "恋人" ? "Stayed with my partner" : `Stayed with ${companionText}`}**
+5. **Genre guard (one line, same role as Mimosa's "not a bar"):** this is a villa stay, not a hot spring and not a bar
+6. **End with a light closing** ("Coming back!", "Highly recommend!")`
       : isSanensou
       ? `【STRICT RULES】
 1. **Write a COMPLETE review that ends properly** (Never cut off mid-sentence!!!)
@@ -646,7 +645,9 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
               ? `You're a customer who visited ${storeName}, a seitai / bodywork clinic in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Always mention Yokodai and seitai/bodywork. Never invent cures, insurance, prices, or bar language.`
               : isMimosaKoza
               ? `You're a shopper who visited ${storeName}, a vintage / secondhand clothing store in ${storeLocationEn}. Write a short authentic Google Maps review in ENGLISH ONLY. Never describe it as a bar.`
-              : isSanensou && !sanensouSoftVoiceAllowed(rating)
+              : isSanensou && sanensouSoftVoiceAllowed(rating)
+              ? `You're a guest who stayed at ${storeName}, a private villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Never describe it as a hot spring or a bar.`
+              : isSanensou
               ? `You're a guest who stayed at ${storeName} (San en sou), a private rental villa in Atami. Write a short authentic Google Maps review in ENGLISH ONLY. Include "private villa in Atami" once. Never invent a hot spring, meals, staff service, prices, guaranteed fireworks, unselected fireworks/sunrise/rock bath/BBQ, or complaints the guest did not write.`
               : `You're a customer in your 20s-30s who visited ${storeName} in ${storeLocationEn}. Write a Google Maps review with a fun, friendly tone in ENGLISH ONLY.`
           },
@@ -671,15 +672,15 @@ Write ONE complete review following the rules above${isKinmaqYokodai ? " for thi
         // 資格は未確認のため、残っていたら語句を落とす
         reviewText = reviewText.replace(/\b(nationally[- ])?(licensed|certified)\s+/gi, "");
       }
-      if (isSanensou) {
-        for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating); a++) {
-          completion = await requestEn();
-          reviewText = completion.choices[0]?.message?.content || reviewText;
-        }
-        if (!sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating)) {
-          reviewText = sanensouFallbackDraft({ lang: "en", keywords, companion, concern });
-        }
+    if (isSanensou && !sanensouSoftVoiceAllowed(rating)) {
+      for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating); a++) {
+        completion = await requestEn();
+        reviewText = completion.choices[0]?.message?.content || reviewText;
       }
+      if (!sanensouReviewOk(reviewText, "en", keywords, companion, concern, rating)) {
+        reviewText = sanensouFallbackDraft({ lang: "en", keywords, companion, concern });
+      }
+    }
       
       if (!reviewText) {
         throw new Error("OpenAI returned empty response");
@@ -919,13 +920,14 @@ ${isFemale ? "・感謝の気持ちも表現OK" : ""}
 ・選んでいない固有語は足さない（未選択なら理学療法士・PT・筋膜・肩こり・腰痛・駅前を書かない）
 ・禁止語: ${storeSpecificSettings.forbiddenWords.join("、")}`
   : isSanensou && sanensouSoft
-  ? `・観光客として。熱海の貸別荘に泊まった感想を、他店の口コミと同じく自然に書く
+  ? `・観光客として。熱海の貸別荘に泊まった
+・業態は貸別荘での宿泊。温泉やバー・飲み屋とは書かない
 ・同行: ${sanensouCompanionRule}
 ・「熱海の貸別荘」を1回入れる。選んだ良かった点は触れる（言い換え可）
 ・感情語: ${isFemale ? "感情を込めて" : "控えめに"}
 ・強調表現（とても、すごく）: ${isFemale ? "使ってOK" : "あまり使わない"}
 ${isFemale ? "・感謝の気持ちも表現OK" : ""}
-・Hardだけ（短く）: 温泉・バー・飲み・スタッフ接客・料金・必ず花火、未選択の花火/岩風呂/BBQ、朝日は書かない（気になった点に書いたときだけ残す）`
+・締めは「また泊まりたい」など自然でよい`
   : isSanensou
   ? `・業態は貸別荘での宿泊。バー・飲み屋・整体・古着屋・マリンツアーとは書かない
 ・熱海への旅行・観光として。地元の滞在とは書かない
@@ -1062,7 +1064,7 @@ ${isSanensou && !sanensouSoftVoiceAllowed(rating)
       // 資格は未確認のため、残っていたら語句を落とす
       reviewText = reviewText.replace(/国家資格を?持つ?の?/g, "");
     }
-    if (isSanensou) {
+    if (isSanensou && !sanensouSoftVoiceAllowed(rating)) {
       for (let a = 0; a < 4 && !sanensouReviewOk(reviewText, "ja", keywords, companion, concern, rating); a++) {
         completion = await requestJa();
         reviewText = completion.choices[0]?.message?.content || reviewText;

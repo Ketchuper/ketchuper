@@ -190,8 +190,8 @@ check(
   actions.includes("あなたは普通の人間です。Googleマップに短い口コミを書いています。決まった型や構造はありません。自分らしく、自由に書いてください。")
 );
 check(
-  "soft lock: soft JA rules say 他店の口コミと同じく",
-  actions.includes("他店の口コミと同じく自然に書く")
+  "soft lock: soft JA uses Mimosa-shaped genre line",
+  actions.includes("業態は貸別荘での宿泊。温泉やバー・飲み屋とは書かない")
 );
 check("soft lock: logo uses /rb/ path for maplabo proxy", /logoPath:\s*"\/rb\/sanensou-logo\.png"/.test(sanensou));
 
