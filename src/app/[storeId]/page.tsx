@@ -282,6 +282,19 @@ export default function StoreReviewBooster() {
           />
         </div>
         {isVilla && <div className="mx-auto mt-1 h-1.5 w-1.5 rounded-full" style={{ background: "#a8d551" }} aria-hidden />}
+
+        {isVilla && (
+          <div className="mt-5 space-y-2 px-1 text-center">
+            <h1 className="text-[1.45rem] font-medium leading-snug tracking-tight text-[#052424]">
+              {language === "ja" ? "口コミの下書きをつくるページです" : "This page helps you draft a review"}
+            </h1>
+            <p className="text-[15px] leading-relaxed text-[#3f4f4a]">
+              {language === "ja"
+                ? "当てはまるものを選ぶと文章ができます。コピーしてGoogleに貼るだけです。"
+                : "Pick what fits, get a draft, then copy and paste it on Google."}
+            </p>
+          </div>
+        )}
         
         {/* 言語切り替え */}
         <div className={isVilla ? "mt-4 flex justify-center gap-2" : `flex justify-center gap-2 ${isSinglePage ? "mt-2" : "mt-4"}`}>

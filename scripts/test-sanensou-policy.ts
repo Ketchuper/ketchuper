@@ -175,6 +175,11 @@ check("sanensou rating default is 5", /rating:\s*\{[^}]*default:\s*5/.test(sanen
 check("sanensou direct contact starts off", sanensou.includes("directContact") && /lineUrl:\s*""/.test(sanensou));
 check("page offers a skip-to-Google link", page.includes("とばしてGoogleで書く"));
 check("page renames the draft button", page.includes("下書きを作る"));
+check(
+  "page greets POP visitors with purpose copy",
+  page.includes("口コミの下書きをつくるページです") &&
+    page.includes("当てはまるものを選ぶと文章ができます。コピーしてGoogleに貼るだけです。")
+);
 check("page has the optional concern field", page.includes("気になった点（任意）") && page.includes("Anything that could be better (optional)"));
 check("villa google is not gated on copy", page.includes("disabled={isVilla ? false : !copied}"));
 check("other stores still require keywords before generate", page.includes("storeConfig.features.keywords.enabled && keywords.length === 0"));
