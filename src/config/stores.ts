@@ -671,6 +671,10 @@ export const stores: Record<string, StoreConfig> = {
         ja: "年代（任意）",
         en: "Age range (optional)",
       },
+      keywords: {
+        ja: "良かったポイント（複数選択OK）",
+        en: "What went well (select all that apply)",
+      },
     },
 
     directContact: {

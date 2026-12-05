@@ -481,9 +481,11 @@ export default function StoreReviewBooster() {
               const keywordsSection = storeConfig.features.keywords.enabled && (
                 <section key="keywords" className="space-y-2">
                   <h2 className={sectionTitle}>{L.keywords}</h2>
-                  <p className={isVilla ? "text-sm text-[#66716d]" : "text-xs text-gray-400"}>
-                    {language === "ja" ? "当てはまるものをいくつでも選べます（複数選択OK）" : "Select all that apply (multiple OK)"}
-                  </p>
+                  {!isVilla && (
+                    <p className="text-xs text-gray-400">
+                      {language === "ja" ? "当てはまるものをいくつでも選べます（複数選択OK）" : "Select all that apply (multiple OK)"}
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-3 w-full">
                     <ToggleGroup type="multiple" value={keywords} onValueChange={setKeywords} className="contents">
                       {storeConfig.features.keywords.options[language].map((keyword, index) => (
