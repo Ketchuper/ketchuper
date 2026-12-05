@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { generateRandomParams } from "../src/lib/reviewParams";
+import { generateRandomParams, samplePersonaVoice } from "../src/lib/reviewParams";
 import {
   buildDirectContactMessage,
   buildDirectContactUrl,
@@ -200,7 +200,38 @@ check("page shows concern only when rating <= 3", page.includes("isVilla && rati
 check("page clears concern on star >= 4", page.includes("if (star >= 4) setConcern(\"\")"));
 check("page passes ageBand only for sanensou", page.includes('storeId === "sanensou" ? ageBand : ""'));
 check("actions Soft JA forbids writing age in body", actions.includes("年齢・○代・歳は本文に絶対書かない"));
-check("actions Soft JA has age tone line", actions.includes("口調: ${sanensouAgeTone}"));
+check("actions uses samplePersonaVoice for sanensou", actions.includes("samplePersonaVoice(gender, ageBand, rating)"));
+check("actions passes sampled ending/symbol/focus lines", actions.includes("・文末: ${sanensouVoice.endingJa}") && actions.includes("・切り口: ${sanensouVoice.focusAngleJa}"));
+
+// --- Persona voice sampler distribution & guard checks ---
+function seededRng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0x100000000;
+  };
+}
+
+{
+  const rng = seededRng(42);
+  const f40 = Array.from({ length: 400 }, () => samplePersonaVoice("女性", "40代", 5, rng));
+  check("40s female never picks casual_colloquial", f40.every((v) => v.endingRegister !== "casual_colloquial"));
+  check("40s female emoji is always <= 1", f40.every((v) => v.emojiCount <= 1));
+  check("40s female has variation between polite and soft_plain", f40.some((v) => v.endingRegister === "polite") && f40.some((v) => v.endingRegister === "soft_plain"));
+  check("40s female disables particle omission", f40.every((v) => v.allowParticleOmission === false));
+
+  const f20 = Array.from({ length: 400 }, () => samplePersonaVoice("女性", "20代", 5, rng));
+  check("20s female can pick casual_colloquial", f20.some((v) => v.endingRegister === "casual_colloquial"));
+  check("20s female emoji average > 40s female", f20.reduce((s, v) => s + v.emojiCount, 0) > f40.reduce((s, v) => s + v.emojiCount, 0));
+
+  const m50 = Array.from({ length: 400 }, () => samplePersonaVoice("男性", "50代以上", 5, rng));
+  check("50+ male never picks casual_colloquial", m50.every((v) => v.endingRegister !== "casual_colloquial"));
+  check("50+ male is mostly emoji 0", m50.filter((v) => v.emojiCount === 0).length > 340);
+
+  const low = Array.from({ length: 100 }, () => samplePersonaVoice("女性", "20代", 2, rng));
+  check("low rating forces 0 emoji even for 20s female", low.every((v) => v.emojiCount === 0));
+  check("low rating avoids casual_colloquial", low.every((v) => v.endingRegister === "polite" || v.endingRegister === "crisp_plain"));
+}
 const policySrc = readFileSync(join(root, "src/lib/sanensouPolicy.ts"), "utf8");
 check("policy rejects age in draft text", policySrc.includes("age-mentioned"));
 
