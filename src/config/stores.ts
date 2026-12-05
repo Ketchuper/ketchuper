@@ -668,8 +668,8 @@ export const stores: Record<string, StoreConfig> = {
 
     sectionLabels: {
       ageBand: {
-        ja: "年代（口コミには出ません）",
-        en: "Age range (not written in the review)",
+        ja: "年代（任意）",
+        en: "Age range (optional)",
       },
     },
 

@@ -195,7 +195,9 @@ check(
 );
 check("soft lock: logo uses /rb/ path for maplabo proxy", /logoPath:\s*"\/rb\/sanensou-logo\.png"/.test(sanensou));
 check("ageBand feature enabled for sanensou", /ageBand:\s*\{\s*enabled:\s*true/.test(sanensou));
-check("ageBand label says not written in review", sanensou.includes("年代（口コミには出ません）"));
+check("ageBand label is clean optional", sanensou.includes("年代（任意）") && !sanensou.includes("口コミには出ません"));
+check("ageBand has no AI-ish helper copy", !page.includes("文章の雰囲気合わせ用です") && !page.includes("口コミには出ません"));
+check("ageBand toggle allows deselecting (optional)", page.includes("onValueChange={(value) => setAgeBand(value)}"));
 check("page shows concern only when rating <= 3", page.includes("isVilla && rating <= 3"));
 check("page clears concern on star >= 4", page.includes("if (star >= 4) setConcern(\"\")"));
 check("page passes ageBand only for sanensou", page.includes('storeId === "sanensou" ? ageBand : ""'));

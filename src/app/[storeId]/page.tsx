@@ -79,11 +79,7 @@ export default function StoreReviewBooster() {
     if (config.features.gender.enabled) {
       setGender(pick(config.features.gender.options));
     }
-    if (config.features.ageBand?.enabled) {
-      setAgeBand(pick(config.features.ageBand.options));
-    } else {
-      setAgeBand("");
-    }
+    setAgeBand("");
     if (config.features.visitType.enabled) {
       setVisitType(pick(config.features.visitType.options));
     } else if (storeId === "sanensou") {
@@ -364,7 +360,7 @@ export default function StoreReviewBooster() {
               const L = {
                 rating: labels?.rating?.[language] ?? (language === "ja" ? "評価 ⭐" : "Rating ⭐"),
                 gender: labels?.gender?.[language] ?? (language === "ja" ? "ご本人は？ 👤" : "You are? 👤"),
-                ageBand: labels?.ageBand?.[language] ?? (language === "ja" ? "年代（口コミには出ません）" : "Age range (not written in the review)"),
+                ageBand: labels?.ageBand?.[language] ?? (language === "ja" ? "年代（任意）" : "Age range (optional)"),
                 visitType: labels?.visitType?.[language] ?? (language === "ja" ? "どんな来店でしたか？ 🚶" : "What brought you in? 🚶"),
                 keywords: labels?.keywords?.[language] ?? (language === "ja" ? "良かったポイント 🎯" : "What You Enjoyed 🎯"),
                 companion: labels?.companion?.[language] ?? (language === "ja" ? "誰と来ましたか？ 👥" : "Who did you come with? 👥"),
@@ -427,13 +423,8 @@ export default function StoreReviewBooster() {
               const ageBandSection = storeConfig.features.ageBand?.enabled && (
                 <section key="ageBand" className="space-y-2">
                   <h2 className={sectionTitle}>{L.ageBand}</h2>
-                  <p className={isVilla ? "text-sm text-[#66716d]" : "text-xs text-gray-400"}>
-                    {language === "ja"
-                      ? "文章の雰囲気合わせ用です。口コミ本文には年齢を書きません。"
-                      : "Used only for tone. Age is never written into the review."}
-                  </p>
                   <div className="grid grid-cols-2 gap-3 w-full">
-                    <ToggleGroup type="single" value={ageBand} onValueChange={(value) => value && setAgeBand(value)} className="contents">
+                    <ToggleGroup type="single" value={ageBand} onValueChange={(value) => setAgeBand(value)} className="contents">
                       {storeConfig.features.ageBand.options[language].map((option, index) => (
                         <ToggleGroupItem key={index} value={storeConfig.features.ageBand!.options.ja[index]} className={toggleClass}>
                           {option}
