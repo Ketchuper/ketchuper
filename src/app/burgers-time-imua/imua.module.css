@@ -1,0 +1,60 @@
+.page {
+  --paper: #f3eee3;
+  --ink: #30251f;
+  --muted: #706258;
+  --rule: #ded3c4;
+  --tomato: #a94b3d;
+  --teal: #39736f;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--paper);
+}
+.shell { max-width: 480px; background: var(--paper); }
+.header { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding-top:12px; padding-bottom:8px; }
+.brand { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+.logo { width:50px; height:50px; flex:none; border-radius:50%; object-fit:cover; }
+.storeName { min-width:0; font-size:clamp(13px,4vw,16px); line-height:1.08; letter-spacing:.09em; font-weight:800; color:var(--ink); }
+.storeName::first-line { font-size:10px; letter-spacing:.19em; font-weight:650; }
+.language { display:flex; flex:none; justify-content:flex-end; gap:4px; margin:0; }
+.languageButton { min-height:44px; padding:0 clamp(8px,2.5vw,13px); border:1px solid var(--rule); border-radius:999px; background:transparent; color:var(--muted); font-size:12px; font-weight:650; white-space:nowrap; }
+.languageButton:focus-visible,.star:focus-visible,.choice:focus-visible,.segment:focus-visible,.generate:focus-visible,.copyButton:focus-visible,.mapsButton:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+.languageButton[class*="text-white"] { color:var(--ink); border-color:var(--teal); background:#dce9e5; }
+.main { max-width:100%; margin:26px auto 0; display:flex; flex-direction:column; gap:26px; }
+.main section { display:flex; flex-direction:column; gap:8px; }
+.label { color:#5a4940; font-size:13px; font-weight:700; letter-spacing:.035em; }
+.star { width:48px; height:48px; padding:10px; border-radius:50%; color:#c8c3bc !important; transition:color .15s ease, transform .15s ease; }
+.star[class*="text-amber"] { color:var(--tomato) !important; transform:none !important; }
+.star svg { width:25px; height:25px; }
+.main section > div:has(> button.star) { display:flex; gap:2px; }
+.main section > div:has(> [data-slot="toggle-group"]) { display:flex; }
+.visitList { display:block; }
+.visitList [data-slot="toggle-group"] { display:flex; width:100%; }
+.main [data-slot="toggle-group"] { display:flex; width:100%; gap:0; }
+.choiceList [data-slot="toggle-group"] { display:flex; flex-direction:column; }
+.choiceList { display:block; width:100%; }
+.choice,.segment { min-height:48px; width:100%; justify-content:flex-start; border:0 !important; border-bottom:1px solid var(--rule) !important; border-radius:0 !important; background:transparent !important; color:#494641 !important; box-shadow:none !important; text-align:left; white-space:normal; padding:12px 8px 12px 0 !important; font-size:14px; font-weight:500; line-height:1.4; }
+.choice { position:relative; padding-left:28px !important; }
+.choice::before { content:""; position:absolute; left:1px; top:50%; width:16px; height:16px; box-sizing:border-box; border:1.5px solid #b9a99a; border-radius:5px; background:#fbf8f2; transform:translateY(-50%); }
+.choice[data-state="on"] { color:var(--ink) !important; font-weight:700; background:#e9e0d3 !important; }
+.choice[data-state="on"]::before { content:"✓"; display:flex; align-items:center; justify-content:center; border-color:var(--tomato); background:var(--tomato); color:#fff; font-size:12px; font-weight:800; line-height:1; }
+.choiceList [data-slot="toggle-group"] { display:flex; flex-direction:column; }
+.companionList { display:block; }
+.companionList [data-slot="toggle-group"] { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.segment { justify-content:center; min-height:44px; padding:8px 4px !important; border:1px solid var(--rule) !important; border-right:0 !important; color:var(--muted) !important; text-align:center; font-size:13px; }
+.segment { width:auto; flex:1; }
+.segment:first-child { border-radius:8px 0 0 8px !important; }
+.segment:last-child { border-right:1px solid var(--rule) !important; border-radius:0 8px 8px 0 !important; }
+.segment[data-state="on"] { background:#dfebe7 !important; color:#254d49 !important; border-color:#6c9b94 !important; font-weight:750; }
+.generate,.copyButton { width:100%; min-height:54px; border-radius:8px !important; background:var(--tomato) !important; color:white !important; font-size:15px !important; font-weight:650 !important; box-shadow:none !important; }
+.generate { margin-top:0; }
+.generate:disabled { background:#d8cec1 !important; color:#64584e !important; opacity:1 !important; }
+.result { padding:0 !important; margin-top:2px !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; display:flex; flex-direction:column; gap:12px !important; }
+.draftLabel { color:var(--muted); font-size:12px; font-weight:600; }
+.result textarea { min-height:150px !important; border:1px solid var(--rule) !important; border-radius:8px !important; background:white !important; color:var(--ink) !important; padding:14px !important; line-height:1.75 !important; }
+.instructions { color:var(--muted); font-size:12px; line-height:1.7; }
+.copyButton { background:var(--tomato) !important; }
+.mapsButton { width:100%; min-height:48px; border:1px solid var(--rule) !important; border-radius:8px !important; background:transparent !important; color:var(--ink) !important; font-size:14px !important; font-weight:600 !important; box-shadow:none !important; }
+.mapsButton:disabled { background:transparent !important; color:#aaa49c !important; opacity:1 !important; }
+.error { border-left:2px solid var(--tomato); padding:10px 12px; color:#8d2a25; font-size:13px; white-space:pre-line; }
+@media (max-width:380px) { .shell { padding-left:14px !important; padding-right:14px !important; } .brand { gap:7px; } .logo { width:44px; height:44px; } .languageButton { font-size:11px; padding-inline:7px; } }
+@media (max-width:360px) { .companionList [data-slot="toggle-group"] { grid-template-columns:repeat(2,minmax(0,1fr)); } .segment:nth-child(2) { border-right:1px solid var(--rule) !important; border-radius:0 8px 8px 0 !important; } .segment:nth-child(n+3) { border-top:0 !important; } }
